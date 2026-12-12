@@ -1,6 +1,6 @@
 import SwiftUI
 
-let background = Color(red: 15 / 255, green: 7 / 255, blue: 32 / 255)
+let appBackground = Color(red: 15 / 255, green: 7 / 255, blue: 32 / 255)
 let violet = Color(red: 124 / 255, green: 58 / 255, blue: 237 / 255)
 
 /// Accepte "party.mondomaine.fr" comme "http://192.168.1.20:3000".
@@ -20,7 +20,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            background.ignoresSafeArea()
+            appBackground.ignoresSafeArea()
             if let url = serverURL(from: server) {
                 if failed {
                     VStack(spacing: 16) {

@@ -15,7 +15,7 @@ struct WebView: UIViewRepresentable {
         view.navigationDelegate = context.coordinator
         view.allowsBackForwardNavigationGestures = true
         view.isOpaque = false
-        view.backgroundColor = UIColor(background)
+        view.backgroundColor = UIColor(appBackground)
         // Next.js change de page sans rechargement : on observe l'adresse.
         context.coordinator.observation = view.observe(\.url) { view, _ in
             let current = view.url?.path ?? "/"
