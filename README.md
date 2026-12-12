@@ -105,7 +105,7 @@ En ligne, il n'y a pas de mot de passe : toute personne qui connaît l'adresse p
 
 L'app affiche ton serveur en plein écran et garde l'écran allumé. L'IPA est construite par GitHub Actions et disponible dans la release **App iPhone** (`ios-latest`).
 
-**Sur la télé (AirPlay)** : touche « Envoyer sur la télé » et active la recopie d'écran depuis le Centre de contrôle. La télé affiche le salon et l'iPhone reste la manette. Il faut une télé compatible AirPlay, et garder l'app ouverte.
+**Sur la télé** : ouvre `https://ton-adresse/tv` dans le navigateur de la télé (ou d'un PC, d'une console ou d'une clé branchée dessus). Elle affiche un code à 6 chiffres ; saisis-le sur ton téléphone dans « Connecter une télé ». La télé se connecte elle-même au serveur : le jeu continue même téléphone éteint. Sur la télé, clique une fois sur « Activer le son » pour la musique.
 
 Elle n'est **pas signée** : installe-la avec [Sideloadly](https://sideloadly.io) ou [AltStore](https://altstore.io) et ton identifiant Apple. Avec un compte gratuit, il faut la réinstaller tous les 7 jours. Au premier lancement, saisis l'adresse de ton serveur.
 

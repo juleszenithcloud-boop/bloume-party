@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { io } from "socket.io-client";
+import Link from "next/link";
 import { Notice } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PairTv } from "@/components/PairTv";
 import { hostKey, request } from "@/lib/client";
 
 export default function Home() {
@@ -13,6 +15,16 @@ export default function Home() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function pair(pairCode: string) {
+    setError(null);
+    const socket = io();
+    const ack = await request(socket, "tv:pair", { pairCode });
+    socket.disconnect();
+    if (!ack.ok) return setError(ack.error);
+    if (ack.hostKey) hostKey.set(ack.code, ack.hostKey);
+    router.push(`/join/${ack.code}`);
+  }
 
   async function create() {
     setBusy(true);
@@ -59,6 +71,10 @@ export default function Home() {
           Rejoindre
         </Button>
       </form>
+      <PairTv onPair={pair} />
+      <Link href="/tv" className="flex min-h-11 items-center justify-center text-muted-foreground underline">
+        Cet écran est la télé
+      </Link>
     </main>
   );
 }

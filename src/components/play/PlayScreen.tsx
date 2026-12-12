@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { HomeLink, Notice, Screen } from "@/components/common";
+import { PairTv } from "@/components/PairTv";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { hostKey, identity, request, useRoom } from "@/lib/client";
 import { GameTab } from "./GameTab";
@@ -65,6 +66,11 @@ export function PlayScreen({ code }: { code: string }) {
       </header>
       {!online && <p className="bg-destructive p-2 text-center font-semibold">Reconnexion…</p>}
       <Reactions send={send} />
+      {view.isHost && !view.game && (
+        <div className="px-4 pb-3">
+          <PairTv onPair={(pairCode) => send("tv:pair", { pairCode })} />
+        </div>
+      )}
       <Tabs value={tab} onValueChange={setTab}>
         <div className="px-4">
           <TabsContent value="music">

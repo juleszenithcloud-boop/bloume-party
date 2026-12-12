@@ -19,6 +19,8 @@ const empty = z.object({});
 /** Un schéma par message reçu du client. Tout message absent d'ici est refusé. */
 export const messages = {
   "room:create": empty,
+  "tv:open": empty,
+  "tv:pair": z.object({ pairCode: z.string().regex(/^\d{6}$/, "Le code télé a 6 chiffres") }),
   "room:peek": z.object({ code: codeSchema }),
   "tv:watch": z.object({ code: codeSchema, hostKey: secret.optional() }),
   "player:join": z.object({
@@ -51,6 +53,8 @@ export type MessageData = { [K in MessageName]: z.output<(typeof messages)[K]> }
 export interface AckData {
   "room:create": { code: string; hostKey: string };
   "room:peek": { full: boolean };
+  "tv:open": { pairCode: string };
+  "tv:pair": { code: string; hostKey?: string };
   "tv:watch": { isHost: boolean; joinUrl: string; qr: string };
   "player:join": { playerId: string; token: string };
 }

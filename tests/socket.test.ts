@@ -36,6 +36,28 @@ function client() {
 const wait = () => new Promise((r) => setTimeout(r, 60));
 
 describe("serveur temps réel", () => {
+  it("code télé : la télé reçoit le salon, seul l'hôte peut la relier", async () => {
+    const tv = client();
+    let paired: { code: string; hostKey: string } | undefined;
+    tv.socket.on("paired", (v) => (paired = v));
+    const { pairCode } = await tv.send("tv:open");
+    const phone = client();
+    const made = await phone.send("tv:pair", { pairCode });
+    await wait();
+    expect(made).toMatchObject({ ok: true, code: paired!.code, hostKey: paired!.hostKey });
+    expect(await phone.send("tv:pair", { pairCode })).toMatchObject({ ok: false });
+
+    await phone.send("player:join", { code: made.code, pseudo: "Chef", avatar: "🦊", hostKey: made.hostKey });
+    const guest = client();
+    await guest.send("player:join", { code: made.code, pseudo: "Invite", avatar: "🦊" });
+    const second = client();
+    const next = await second.send("tv:open");
+    expect(await guest.send("tv:pair", { pairCode: next.pairCode })).toMatchObject({ ok: false, error: "Réservé à l'hôte." });
+    const linked = await phone.send("tv:pair", { pairCode: next.pairCode });
+    expect(linked).toMatchObject({ ok: true, code: made.code });
+    expect(linked.hostKey).toBeUndefined();
+  });
+
   it("soirée : droits, reconnexion, télé rechargée, fermeture", async () => {
     const tv = client();
     const { code, hostKey } = await tv.send("room:create");

@@ -13,7 +13,7 @@ import { useEffects } from "./effects";
 import { GameBoard } from "./GameBoard";
 import { MusicPlayer } from "./MusicPlayer";
 
-export function TvScreen({ code, display }: { code: string; display?: boolean }) {
+export function TvScreen({ code, display, autoSound }: { code: string; display?: boolean; autoSound?: boolean }) {
   const [invite, setInvite] = useState<{ qr: string; joinUrl: string; owner: boolean } | null>(null);
   const effects = useEffects();
   const { view, online, failure, ended, notice, send } = useRoom(async (socket) => {
@@ -44,7 +44,7 @@ export function TvScreen({ code, display }: { code: string; display?: boolean })
           <p className="neon text-[clamp(3rem,6vw,7rem)] leading-none font-black tracking-[0.15em]" aria-label="Code du salon">{view.code}</p>
           <p className="text-[clamp(0.9rem,1.2vw,1.5rem)] break-all text-muted-foreground">{invite.joinUrl}</p>
         </Card>
-        <MusicPlayer current={view.current} canPlay={invite.owner} send={send} autoSound={display} />
+        <MusicPlayer current={view.current} canPlay={invite.owner} send={send} autoSound={autoSound} />
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-col gap-[2vh]">

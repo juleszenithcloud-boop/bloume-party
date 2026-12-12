@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { randomInt, timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode";
 import type { Server, Socket } from "socket.io";
 import { MAX_PLAYERS } from "@/shared/constants";
@@ -46,6 +46,18 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
   const joins = new RateLimiter(30, 0.5);
   const additions = new RateLimiter(5, 0.2);
   const effects = new RateLimiter(4, 1);
+
+  /** Télés en attente : code affiché à l'écran -> connexion. */
+  const waiting = new Map<string, string>();
+  const forget = (id: string) => waiting.forEach((value, key) => value === id && waiting.delete(key));
+
+  function newRoom(socket: Socket) {
+    if (!creations.allow(ip(socket))) throw new RoomError("Trop de salons créés, patiente un peu.");
+    if (store.all().length >= MAX_ROOMS) throw new RoomError("Trop de salons ouverts.");
+    const room = rooms.createRoom(rooms.generateCode((c) => !!store.get(c)), Date.now());
+    store.set(room);
+    return room;
+  }
 
   const session = (socket: Socket) => socket.data as Session;
   const channel = (code: string) => `room:${code}`;
@@ -151,11 +163,29 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
 
   const handlers: Handlers = {
     "room:create": (socket) => {
-      if (!creations.allow(ip(socket))) throw new RoomError("Trop de salons créés, patiente un peu.");
-      if (store.all().length >= MAX_ROOMS) throw new RoomError("Trop de salons ouverts.");
-      const room = rooms.createRoom(rooms.generateCode((c) => !!store.get(c)), Date.now());
-      store.set(room);
+      const room = newRoom(socket);
       return { code: room.code, hostKey: room.hostKey };
+    },
+    "tv:open": (socket) => {
+      if (!joins.allow(ip(socket))) throw new RoomError("Trop de tentatives, patiente un peu.");
+      forget(socket.id);
+      if (waiting.size >= MAX_ROOMS) throw new RoomError("Trop de télés en attente.");
+      let pairCode: string;
+      do pairCode = String(randomInt(1_000_000)).padStart(6, "0");
+      while (waiting.has(pairCode));
+      waiting.set(pairCode, socket.id);
+      return { pairCode };
+    },
+    // Depuis un salon : seul l'hôte y relie la télé. Sinon on crée un salon pour elle.
+    "tv:pair": (socket, { pairCode }) => {
+      if (!joins.allow(ip(socket))) throw new RoomError("Trop de tentatives, patiente un peu.");
+      const current = session(socket).code ? asHost(socket) : undefined;
+      const tv = io.sockets.sockets.get(waiting.get(pairCode) ?? "");
+      if (!tv) throw new RoomError("Code télé inconnu. Vérifie l'écran.");
+      const room = current ?? newRoom(socket);
+      waiting.delete(pairCode);
+      tv.emit("paired", { code: room.code, hostKey: room.hostKey });
+      return current ? { code: room.code } : { code: room.code, hostKey: room.hostKey };
     },
     "room:peek": (socket, { code }) => {
       if (!joins.allow(ip(socket))) throw new RoomError("Trop de tentatives, patiente un peu.");
@@ -275,7 +305,10 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
         reply({ ok: false, error: "Erreur du serveur." });
       }
     });
-    socket.on("disconnect", () => leave(socket));
+    socket.on("disconnect", () => {
+      forget(socket.id);
+      leave(socket);
+    });
   });
 
   // Échéances du jeu, départ de l'hôte et salons inactifs.
