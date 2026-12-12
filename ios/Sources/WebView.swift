@@ -3,6 +3,7 @@ import WebKit
 
 struct WebView: UIViewRepresentable {
     let url: URL
+    let tvConnected: Bool
     @Binding var path: String
     @Binding var failed: Bool
 
@@ -25,7 +26,14 @@ struct WebView: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: WKWebView, context: Context) {}
+    func updateUIView(_ view: WKWebView, context: Context) {
+        context.coordinator.parent = self
+        // La télé affiche le salon : l'iPhone passe en manette.
+        if tvConnected, path.hasPrefix("/tv/"), let code = roomCode(in: path),
+           let join = URL(string: "/join/" + code, relativeTo: url), view.url?.path.hasPrefix("/tv/") == true {
+            view.load(URLRequest(url: join))
+        }
+    }
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         var parent: WebView

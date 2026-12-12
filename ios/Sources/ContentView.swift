@@ -20,6 +20,8 @@ struct ContentView: View {
     @State private var path = "/"
     @State private var failed = false
     @State private var attempt = 0
+    @State private var showTVHelp = false
+    @ObservedObject private var tv = TVState.shared
 
     var body: some View {
         ZStack {
@@ -38,8 +40,22 @@ struct ContentView: View {
                     }
                     .padding()
                 } else {
-                    WebView(url: url, path: $path, failed: $failed)
+                    WebView(url: url, tvConnected: tv.connected, path: $path, failed: $failed)
                         .id(attempt)
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            HStack {
+                                Spacer()
+                                Button {
+                                    showTVHelp = true
+                                } label: {
+                                    Label(tv.connected ? "Sur la télé" : "Envoyer sur la télé", systemImage: "airplayvideo")
+                                        .font(.subheadline.bold())
+                                }
+                                .frame(minHeight: 44)
+                                .padding(.horizontal, 16)
+                            }
+                            .background(appBackground)
+                        }
                         .overlay(alignment: .bottom) {
                             // Seulement sur l'accueil, pour ne rien cacher pendant le jeu.
                             if path == "/" {
@@ -54,12 +70,47 @@ struct ContentView: View {
             }
         }
         .tint(violet)
+        .onChange(of: path) { tv.code = roomCode(in: $0) }
+        .sheet(isPresented: $showTVHelp) { TVHelp(connected: tv.connected) }
     }
 
     private func reset() {
         server = ""
         path = "/"
         failed = false
+    }
+}
+
+/// "/play/ABCD" donne "ABCD".
+func roomCode(in path: String) -> String? {
+    let parts = path.split(separator: "/")
+    guard parts.count == 2, ["tv", "play", "join"].contains(String(parts[0])) else { return nil }
+    return String(parts[1])
+}
+
+struct TVHelp: View {
+    let connected: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if connected {
+                Text("✅ Ta télé est connectée").font(.title2.bold())
+                Text("Crée ou rejoins un salon : la télé affiche le jeu, ton iPhone reste la manette. Garde l’app ouverte.")
+            } else {
+                Text("Envoyer sur la télé").font(.title2.bold())
+                Text("1. iPhone et télé sur le même Wi-Fi.")
+                Text("2. Ouvre le Centre de contrôle (glisse depuis le coin en haut à droite).")
+                Text("3. Touche « Recopie de l’écran » (les deux rectangles).")
+                Text("4. Choisis ta télé, puis reviens ici.")
+            }
+            Button("Compris") { dismiss() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(24)
+        .presentationDetents([.medium])
     }
 }
 

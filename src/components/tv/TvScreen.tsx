@@ -13,7 +13,7 @@ import { useEffects } from "./effects";
 import { GameBoard } from "./GameBoard";
 import { MusicPlayer } from "./MusicPlayer";
 
-export function TvScreen({ code }: { code: string }) {
+export function TvScreen({ code, display }: { code: string; display?: boolean }) {
   const [invite, setInvite] = useState<{ qr: string; joinUrl: string; owner: boolean } | null>(null);
   const effects = useEffects();
   const { view, online, failure, ended, notice, send } = useRoom(async (socket) => {
@@ -44,15 +44,15 @@ export function TvScreen({ code }: { code: string }) {
           <p className="neon text-[clamp(3rem,6vw,7rem)] leading-none font-black tracking-[0.15em]" aria-label="Code du salon">{view.code}</p>
           <p className="text-[clamp(0.9rem,1.2vw,1.5rem)] break-all text-muted-foreground">{invite.joinUrl}</p>
         </Card>
-        <MusicPlayer current={view.current} canPlay={invite.owner} send={send} />
+        <MusicPlayer current={view.current} canPlay={invite.owner} send={send} autoSound={display} />
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-col gap-[2vh]">
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {view.game ? <GameBoard view={view} game={view.game} /> : <Lobby view={view} send={send} />}
+          {view.game ? <GameBoard view={view} game={view.game} /> : <Lobby view={display ? { ...view, isHost: false } : view} send={send} />}
         </div>
         {view.game && <PlayerStrip view={view} />}
-        {view.isHost && <HostBar view={view} send={send} />}
+        {view.isHost && !display && <HostBar view={view} send={send} />}
       </section>
     </main>
   );

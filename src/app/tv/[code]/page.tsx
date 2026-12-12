@@ -1,6 +1,8 @@
 import { TvScreen } from "@/components/tv/TvScreen";
 
-export default async function Page({ params }: { params: Promise<{ code: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ ecran?: string }> }) {
   const { code } = await params;
-  return <TvScreen code={code.toUpperCase()} />;
+  // ?ecran=1 : affichage seul (AirPlay depuis l'app), sans boutons et avec le son activé d'office.
+  const { ecran } = await searchParams;
+  return <TvScreen code={code.toUpperCase()} display={ecran === "1"} />;
 }

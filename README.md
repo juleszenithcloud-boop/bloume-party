@@ -105,6 +105,8 @@ En ligne, il n'y a pas de mot de passe : toute personne qui connaît l'adresse p
 
 L'app affiche ton serveur en plein écran et garde l'écran allumé. L'IPA est construite par GitHub Actions et disponible dans la release **App iPhone** (`ios-latest`).
 
+**Sur la télé (AirPlay)** : touche « Envoyer sur la télé » et active la recopie d'écran depuis le Centre de contrôle. La télé affiche le salon et l'iPhone reste la manette. Il faut une télé compatible AirPlay, et garder l'app ouverte.
+
 Elle n'est **pas signée** : installe-la avec [Sideloadly](https://sideloadly.io) ou [AltStore](https://altstore.io) et ton identifiant Apple. Avec un compte gratuit, il faut la réinstaller tous les 7 jours. Au premier lancement, saisis l'adresse de ton serveur.
 
 Sans rien installer : ouvre le site dans Safari puis « Sur l'écran d'accueil ».

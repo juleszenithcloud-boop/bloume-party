@@ -43,8 +43,8 @@ function loadApi(): Promise<YTApi> {
 
 const ERROR_DELAY_MS = 4000;
 
-export function MusicPlayer({ current, canPlay, send }: { current: TrackView | null; canPlay: boolean; send: Send }) {
-  const [sound, setSound] = useState(false);
+export function MusicPlayer({ current, canPlay, send, autoSound = false }: { current: TrackView | null; canPlay: boolean; send: Send; autoSound?: boolean }) {
+  const [sound, setSound] = useState(autoSound);
   const [ready, setReady] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
