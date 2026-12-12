@@ -1,0 +1,18 @@
+{
+ "base": [
+  "Imite un animal choisi par le groupe pendant 20 secondes",
+  "Chante le refrain de ton choix, debout",
+  "Parle avec un accent jusqu’à la fin de la prochaine partie",
+  "Fais un compliment sincère à chaque joueur",
+  "Danse sans musique pendant 15 secondes",
+  "Raconte ta plus grosse honte",
+  "Fais 10 squats en comptant à voix haute",
+  "Sers à boire à tout le monde"
+ ],
+ "adult": [
+  "Fais ta meilleure technique de drague à la personne de ton choix (si elle est d’accord)",
+  "Lis le dernier message que tu as envoyé, avec une voix sensuelle",
+  "Fais un défilé de mannequin très sexy",
+  "Raconte ton pire rendez-vous en détail"
+ ]
+}

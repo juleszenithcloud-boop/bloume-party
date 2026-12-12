@@ -51,6 +51,9 @@ export interface GameView {
   results: Result[];
   solution: string | null;
   myGain: number;
+  multiplier: number;
+  holder: string | null;
+  gage: { pseudo: string; avatar: string; text: string } | null;
   scores: { playerId: string; pseudo: string; avatar: string; points: number }[];
 }
 

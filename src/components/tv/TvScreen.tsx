@@ -9,17 +9,19 @@ import { hostKey, request, useRoom, type Send } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { MAX_PLAYERS } from "@/shared/constants";
 import type { PlayerView, RoomView } from "@/shared/types";
+import { useEffects } from "./effects";
 import { GameBoard } from "./GameBoard";
 import { MusicPlayer } from "./MusicPlayer";
 
 export function TvScreen({ code }: { code: string }) {
   const [invite, setInvite] = useState<{ qr: string; joinUrl: string; owner: boolean } | null>(null);
+  const effects = useEffects();
   const { view, online, failure, ended, notice, send } = useRoom(async (socket) => {
     const ack = await request(socket, "tv:watch", { code, hostKey: hostKey.get(code) });
     if (!ack.ok) return ack;
     setInvite({ qr: ack.qr, joinUrl: ack.joinUrl, owner: ack.isHost });
     return null;
-  });
+  }, effects.onFx);
 
   if (ended === "closed" || failure?.reason === "not_found") {
     return (
@@ -32,6 +34,7 @@ export function TvScreen({ code }: { code: string }) {
 
   return (
     <main className="grid min-h-dvh gap-[2vw] p-[2vw] lg:h-dvh lg:grid-cols-[minmax(300px,26vw)_minmax(0,1fr)] lg:overflow-hidden">
+      {effects.layer}
       <Notice text={notice ?? (online ? null : "Reconnexion au serveur…")} />
       <aside className="flex min-h-0 flex-col items-center gap-[1.5vh] text-center">
         <p className="neon text-[clamp(1.5rem,2.4vw,3rem)] font-black">Bloume Party</p>

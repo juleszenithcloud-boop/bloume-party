@@ -45,6 +45,7 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
   const creations = new RateLimiter(5, 1 / 12);
   const joins = new RateLimiter(30, 0.5);
   const additions = new RateLimiter(5, 0.2);
+  const effects = new RateLimiter(4, 1);
 
   const session = (socket: Socket) => socket.data as Session;
   const channel = (code: string) => `room:${code}`;
@@ -221,6 +222,11 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
     "music:skip": (socket, { trackId }) => skip(asHost(socket), trackId),
     "music:ended": (socket, { trackId }) => skip(asScreen(socket), trackId),
     "music:error": (socket, { trackId }) => skip(asScreen(socket), trackId),
+    "fx:send": (socket, { emoji, sound }) => {
+      const { room, player } = asPlayer(socket);
+      if (!effects.allow(player.id)) throw new RoomError("Doucement avec les effets !");
+      io.to(channel(room.code)).emit("fx", { emoji, sound, from: player.pseudo });
+    },
     "game:start": (socket, { type, adult }) => {
       const room = asHost(socket);
       game.startGame(room, type, adult, Date.now());
@@ -284,7 +290,7 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
       if (game.tick(room, now) || hostChanged) broadcast(room);
     }
   }, 250);
-  const pruning = setInterval(() => [actions, creations, joins, additions].forEach((l) => l.prune()), 60_000);
+  const pruning = setInterval(() => [actions, creations, joins, additions, effects].forEach((l) => l.prune()), 60_000);
 
   return () => {
     clearInterval(clock);

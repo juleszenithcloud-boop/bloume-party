@@ -9,7 +9,7 @@ import { addTrack, finishTrack, voteTrack } from "@/server/rooms/music";
 import { addPlayer, createRoom, expireHost, isExpired, removePlayer } from "@/server/rooms/room";
 import { roomView } from "@/server/rooms/view";
 import { parseVideoId } from "@/server/youtube";
-import { HOST_GRACE_MS, ROOM_TTL_MS, VOTE_DURATION_MS } from "@/shared/constants";
+import { BOMB_MAX_MS, TAP_DURATION_MS, HOST_GRACE_MS, ROOM_TTL_MS, VOTE_DURATION_MS } from "@/shared/constants";
 
 const video = (n: number) => ({ videoId: `video${String(n).padStart(6, "0")}`, title: `Titre ${n}`, thumbnail: "" });
 
@@ -255,5 +255,45 @@ describe("derrière un proxy", () => {
     expect(joinBaseUrl(headers, 3000, true, undefined)).toBe("https://party.example");
     expect(joinBaseUrl({ ...headers, "x-forwarded-proto": "wss" }, 3000, true, undefined)).toBe("https://party.example");
     expect(joinBaseUrl(headers, 3000, true, "https://autre.example")).toBe("https://autre.example");
+  });
+});
+
+describe("jeux d'action", () => {
+  it("bombe : seul le porteur la passe, la mèche reste secrète, les autres marquent", () => {
+    const { room, ids, players } = party();
+    startGame(room, "bombe", false, 0);
+    const holder = room.game!.holder!;
+    const other = ids.find((id) => id !== holder)!;
+    expect(() => answer(room, other, 1, "pass", 1)).toThrow("pas la bombe");
+    answer(room, holder, 1, "pass", 1);
+    expect(room.game!.holder).not.toBe(holder);
+    expect(roomView(room, null, false, 1).game!.remainingMs).toBe(0);
+    const loser = room.game!.holder;
+    expect(tick(room, BOMB_MAX_MS)).toBe(true);
+    expect(players.map((p) => p.score)).toEqual(ids.map((id) => (id === loser ? 0 : 1)));
+  });
+
+  it("tape : plafonne la triche et donne 3, 2, 1 points", () => {
+    const { room, ids, players } = party();
+    startGame(room, "tape", false, 0);
+    answer(room, ids[0]!, 1, "9999", 1000);
+    answer(room, ids[1]!, 1, "10", 1000);
+    answer(room, ids[2]!, 1, "5", 1000);
+    expect(room.game!.answers.get(ids[0]!)).toBe("15");
+    tick(room, TAP_DURATION_MS);
+    expect(players.map((p) => p.score)).toEqual([3, 2, 1]);
+  });
+
+  it("triple la dernière manche et donne un gage à un des derniers", () => {
+    const { room } = party();
+    startGame(room, "tape", false, 0);
+    for (let i = 0; i < 2; i++) {
+      advance(room, 0);
+      nextRound(room, 0);
+    }
+    expect(room.game!.multiplier).toBe(3);
+    advance(room, 0);
+    nextRound(room, 0);
+    expect(roomView(room, null, false, 0).game!.gage!.text).toBeTruthy();
   });
 });

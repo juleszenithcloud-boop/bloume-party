@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
+import { BOMB_MAX_MS, BOMB_MIN_MS, MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
 import { ANSWER_MAX, GAMES, type GameType } from "@/shared/games";
+import gages from "@/data/gages.json";
 import { drawPrompts } from "./prompts";
 import { RoomError, type Game, type Prompt, type Room } from "./types";
 
@@ -14,7 +15,22 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
 }
 
 const connected = (room: Room) => [...room.players.values()].filter((p) => p.connections > 0);
-const duration = (type: GameType) => (type === "punchline" ? WRITE_DURATION_MS : VOTE_DURATION_MS);
+function duration(type: GameType): number {
+  if (type === "punchline") return WRITE_DURATION_MS;
+  if (type === "tape") return TAP_DURATION_MS;
+  // La mèche de la bombe est secrète et aléatoire.
+  if (type === "bombe") return BOMB_MIN_MS + Math.random() * (BOMB_MAX_MS - BOMB_MIN_MS);
+  return VOTE_DURATION_MS;
+}
+
+const pick = <T>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)]!;
+
+/** Donne la bombe à un autre joueur connecté, au hasard. */
+export function passBomb(room: Room): void {
+  const game = room.game!;
+  const others = connected(room).filter((p) => p.id !== game.holder);
+  if (others.length) game.holder = pick(others).id;
+}
 
 export function startGame(
   room: Room,
@@ -41,7 +57,11 @@ export function startGame(
     winners: [],
     gains: new Map(),
     scores: new Map(),
+    multiplier: 1,
+    holder: null,
+    gage: null,
   };
+  if (type === "bombe") passBomb(room);
 }
 
 /** Vérifie une réponse selon le jeu et renvoie sa forme enregistrée. */
@@ -74,6 +94,20 @@ export function answer(room: Room, playerId: string, round: number, value: strin
   const open = game && (game.phase === "question" || game.phase === "vote");
   if (!game || !open || game.round !== round || now > game.deadline) throw new RoomError("Trop tard pour répondre.");
   if (!room.players.has(playerId)) throw new RoomError("Joueur inconnu.");
+  if (game.type === "bombe") {
+    if (game.holder !== playerId) throw new RoomError("Tu n’as pas la bombe.");
+    passBomb(room);
+    return;
+  }
+  if (game.type === "tape") {
+    const taps = Number(value);
+    if (!Number.isInteger(taps) || taps < 1) throw new RoomError("Réponse invalide.");
+    // Le téléphone annonce ses tapes, le serveur plafonne au rythme humain.
+    const elapsed = TAP_DURATION_MS - (game.deadline - now);
+    const cap = Math.ceil((elapsed / 1000) * TAPS_PER_SECOND_MAX);
+    game.answers.set(playerId, String(Math.min(cap, Number(game.answers.get(playerId) ?? 0) + taps)));
+    return;
+  }
   if (game.phase === "vote") {
     const entry = game.entries.find((e) => e.id === value);
     if (!entry) throw new RoomError("Réplique inconnue.");
@@ -89,7 +123,7 @@ export function answer(room: Room, playerId: string, round: number, value: strin
 /** Vrai quand plus aucun joueur connecté n'a à répondre : les absents ne bloquent pas. */
 export function everyoneDone(room: Room): boolean {
   const game = room.game;
-  if (!game) return false;
+  if (!game || game.type === "bombe" || game.type === "tape") return false;
   const present = connected(room);
   if (present.length === 0) return false;
   if (game.phase === "question") return present.every((p) => game.answers.has(p.id));
@@ -121,12 +155,25 @@ export function closest(answers: Map<string, string>, target: number): string[] 
 }
 
 /** Calcule les bons choix (`winners`) et les points de la manche (`gains`). */
-function score(game: Game): void {
+function score(game: Game, players: string[]): void {
   const prompt = game.prompts[game.round - 1]!;
   const give = (playerId: string, points = 1) => game.gains.set(playerId, (game.gains.get(playerId) ?? 0) + points);
   const whoChose = (values: string[]) => [...game.answers].filter(([, v]) => values.includes(v)).map(([id]) => id);
 
   switch (game.type) {
+    case "bombe":
+      game.winners = game.holder ? [game.holder] : [];
+      for (const id of players) if (id !== game.holder) give(id);
+      break;
+    case "tape": {
+      const ranked = [...game.answers].sort(([, a], [, b]) => Number(b) - Number(a));
+      for (const [id, taps] of ranked) {
+        const place = ranked.filter(([, other]) => Number(other) > Number(taps)).length;
+        if (place < 3) give(id, 3 - place);
+        if (place === 0) game.winners.push(id);
+      }
+      break;
+    }
     case "susceptible":
     case "prefer":
       game.winners = majority(game.answers);
@@ -169,8 +216,10 @@ export function advance(room: Room, now: number): void {
     return;
   }
   if (game.phase !== "question" && game.phase !== "vote") return;
-  score(game);
-  for (const [playerId, points] of game.gains) {
+  score(game, connected(room).map((p) => p.id));
+  for (const [playerId, base] of game.gains) {
+    const points = base * game.multiplier;
+    game.gains.set(playerId, points);
     const player = room.players.get(playerId);
     if (!player) continue;
     player.score += points;
@@ -185,6 +234,7 @@ export function nextRound(room: Room, now: number): void {
   if (!game || game.phase !== "reveal") return;
   if (game.round >= game.totalRounds) {
     game.phase = "podium";
+    game.gage = drawGage(room, game);
     return;
   }
   game.round += 1;
@@ -195,6 +245,21 @@ export function nextRound(room: Room, now: number): void {
   game.winners = [];
   game.gains = new Map();
   game.deadline = now + duration(game.type);
+  // Dernière manche : points triplés. Entre-temps, une manche sur cinq compte double.
+  game.multiplier = game.round === game.totalRounds ? 3 : Math.random() < 0.2 ? 2 : 1;
+  if (game.type === "bombe") passBomb(room);
+}
+
+/** Un des derniers au classement écope d'un gage. */
+function drawGage(room: Room, game: Game): Game["gage"] {
+  const ids = [...room.players.keys()];
+  if (!ids.length) return null;
+  const points = (id: string) => game.scores.get(id) ?? 0;
+  const lowest = Math.min(...ids.map(points));
+  return {
+    playerId: pick(ids.filter((id) => points(id) === lowest)),
+    text: pick(game.adult ? [...gages.base, ...gages.adult] : gages.base),
+  };
 }
 
 /** Fait avancer la partie si une échéance est atteinte. Renvoie true si l'état a changé. */
@@ -205,6 +270,10 @@ export function tick(room: Room, now: number): boolean {
     if (now < game.deadline) return false;
     nextRound(room, now);
   } else {
+    if (game.type === "bombe" && !room.players.has(game.holder ?? "")) {
+      passBomb(room);
+      return true;
+    }
     if (now < game.deadline && !everyoneDone(room)) return false;
     advance(room, now);
   }

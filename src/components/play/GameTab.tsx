@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmButton } from "@/components/common";
 import { GamePicker } from "@/components/GamePicker";
 import { Button } from "@/components/ui/button";
@@ -67,16 +67,56 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
   );
 }
 
-function Question({ game, send }: { game: GameView; send: Send }) {
+/** La bombe : seul celui qui la tient peut la passer. */
+function Bomb({ view, game, send }: { view: RoomView; game: GameView; send: Send }) {
+  const holder = view.players.find((p) => p.id === game.holder);
+  if (game.holder !== view.me) {
+    return <p className="text-center text-xl">{holder?.avatar} {holder?.pseudo} a la bombe… 😰</p>;
+  }
+  return (
+    <Button size="lg" className="glow h-48 animate-pulse rounded-3xl bg-destructive text-3xl font-black whitespace-normal" onClick={() => send("game:answer", { round: game.round, value: "pass" })}>
+      💣 Dis un mot, puis PASSE !
+    </Button>
+  );
+}
+
+/** Tape frénétique : les tapes sont envoyées par paquets pour ne pas saturer le serveur. */
+function Tapper({ game, send }: { game: GameView; send: Send }) {
+  const [count, setCount] = useState(0);
+  const pending = useRef(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!pending.current) return;
+      void send("game:answer", { round: game.round, value: String(pending.current) });
+      pending.current = 0;
+    }, 500);
+    return () => clearInterval(timer);
+  }, [game.round, send]);
+  return (
+    <button
+      type="button"
+      className="glow h-72 touch-manipulation rounded-full bg-primary text-6xl font-black select-none active:scale-95"
+      onPointerDown={() => {
+        pending.current += 1;
+        setCount((c) => c + 1);
+      }}
+    >
+      👆 {count}
+    </button>
+  );
+}
+
+function Question({ view, game, send }: { view: RoomView; game: GameView; send: Send }) {
   const seconds = useCountdown(game.remainingMs);
   return (
     <div className="flex flex-col gap-4">
       <p className="text-center text-sm font-semibold text-muted-foreground">
-        Manche {game.round}/{game.totalRounds} · {seconds} s
+        Manche {game.round}/{game.totalRounds}{game.type !== "bombe" && ` · ${seconds} s`}
       </p>
       <p className="text-center text-xl font-bold">{game.prompt}</p>
       {game.phase === "vote" && <p className="text-center font-semibold text-pink">Vote pour la meilleure !</p>}
-      <Answer game={game} send={send} />
+      {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink">⚡ Points ×{game.multiplier} !</p>}
+      {game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
     </div>
   );
 }
@@ -90,6 +130,7 @@ function Outcome({ view, game }: { view: RoomView; game: GameView }) {
         <p className="text-6xl">{["🥇", "🥈", "🥉"][place - 1] ?? "🎉"}</p>
         <p className="text-2xl font-black">Partie terminée !</p>
         <p>Tu finis {place === 1 ? "1er" : `${place}e`}.</p>
+        {game.gage && <p className="font-bold text-pink">Gage pour {game.gage.pseudo} : {game.gage.text}</p>}
       </Card>
     );
   }
@@ -119,7 +160,7 @@ export function GameTab({ view, send }: { view: RoomView; send: Send }) {
   const open = game.phase === "question" || game.phase === "vote";
   return (
     <div className="flex flex-col gap-4">
-      {open ? <Question key={`${game.round}-${game.phase}`} game={game} send={send} /> : <Outcome view={view} game={game} />}
+      {open ? <Question key={`${game.round}-${game.phase}`} view={view} game={game} send={send} /> : <Outcome view={view} game={game} />}
       {view.isHost && (
         <div className="mt-4 flex flex-col gap-2 border-t pt-4">
           {game.phase === "podium" ? (

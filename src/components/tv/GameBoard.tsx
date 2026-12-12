@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { useCountdown } from "@/lib/client";
+import { playSound } from "./effects";
 import { cn } from "@/lib/utils";
 import { GAMES } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
@@ -15,7 +17,8 @@ export function GameBoard({ view, game }: { view: RoomView; game: GameView }) {
         {GAMES[game.type].icon} {GAMES[game.type].name} · Manche {game.round}/{game.totalRounds} {game.adult && "🌶️"}
       </p>
       <h1 className="neon max-w-[24ch] text-[clamp(1.8rem,3.6vw,4.5rem)] leading-tight font-black text-balance">{game.prompt}</h1>
-      {open ? <Waiting key={`${game.round}-${game.phase}`} game={game} total={view.players.length} /> : <Reveal game={game} />}
+      {game.multiplier > 1 && <p className="animate-pop text-[clamp(1.8rem,3vw,4rem)] font-black text-pink">⚡ Points ×{game.multiplier} !</p>}
+      {open && game.type === "bombe" ? <BombBoard view={view} game={game} /> : open && game.type === "tape" ? <TapBoard game={game} /> : open ? <Waiting key={`${game.round}-${game.phase}`} game={game} total={view.players.length} /> : <Reveal game={game} />}
     </div>
   );
 }
@@ -40,7 +43,40 @@ function Waiting({ game, total }: { game: GameView; total: number }) {
   );
 }
 
+function BombBoard({ view, game }: { view: RoomView; game: GameView }) {
+  const holder = view.players.find((p) => p.id === game.holder);
+  return (
+    <>
+      <p className="animate-pulse text-[10vw] leading-none">💣</p>
+      <p key={game.holder} className="animate-pop text-[clamp(2rem,4vw,5rem)] font-black">{holder?.avatar} {holder?.pseudo}</p>
+    </>
+  );
+}
+
+function TapBoard({ game }: { game: GameView }) {
+  const seconds = useCountdown(game.remainingMs);
+  const best = Math.max(1, ...game.results.map((r) => Number(r.detail)));
+  return (
+    <>
+      <p className="text-[clamp(3rem,6vw,8rem)] leading-none font-black tabular-nums">{seconds}</p>
+      <ul className="flex w-full max-w-4xl flex-col gap-2">
+        {game.results.map((r) => (
+          <li key={r.id} className="flex items-center gap-3 text-2xl font-bold">
+            <span className="w-48 truncate text-right">{r.avatar} {r.label}</span>
+            <span className="h-8 rounded-full bg-pink transition-all" style={{ width: `${(Number(r.detail) / best) * 60}%` }} />
+            <span>{r.detail}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function Reveal({ game }: { game: GameView }) {
+  const bomb = game.type === "bombe";
+  useEffect(() => {
+    if (bomb) playSound("boum");
+  }, [bomb]);
   const majority = game.type === "susceptible" || game.type === "prefer";
   const winners = game.results.filter((r) => r.win).length;
   return (
@@ -56,7 +92,7 @@ function Reveal({ game }: { game: GameView }) {
               {r.avatar && <span className="text-[clamp(2.5rem,4vw,5rem)] leading-none">{r.avatar}</span>}
               <span className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-black break-words">{r.label}</span>
               {r.detail && <span className="text-[clamp(1.1rem,1.5vw,1.9rem)] text-muted-foreground">{r.detail}</span>}
-              {game.type !== "estimation" && <span className="text-xl">{r.voters.join(" ") || "—"}</span>}
+              {!["estimation", "bombe", "tape"].includes(game.type) && <span className="text-xl">{r.voters.join(" ") || "—"}</span>}
             </Card>
           </li>
         ))}
@@ -73,6 +109,11 @@ function Podium({ game }: { game: GameView }) {
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-[3vh] text-center">
       <h1 className="neon text-[clamp(2.5rem,5vw,6rem)] font-black">🏆 Podium</h1>
+      {game.gage && (
+        <p className="animate-pop rounded-2xl border-2 border-pink bg-card p-4 text-[clamp(1.3rem,2.2vw,3rem)] font-bold">
+          😈 Gage pour {game.gage.avatar} {game.gage.pseudo} : {game.gage.text}
+        </p>
+      )}
       <div className="flex items-end justify-center gap-4">
         {steps.map(({ place, players }) => (
           <div key={place} style={{ animationDelay: `${(3 - place) * 0.6}s` }} className="animate-pop flex w-[16vw] min-w-24 flex-col items-center gap-2">

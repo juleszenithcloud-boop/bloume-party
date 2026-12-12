@@ -1,3 +1,4 @@
+import bombe from "@/data/bombe.json";
 import estimation from "@/data/estimation.json";
 import jamais from "@/data/jamais.json";
 import prefer from "@/data/prefer.json";
@@ -22,6 +23,10 @@ export function promptsFor(type: GameType, adult: boolean): Prompt[] {
       return mix(prefer).map((options) => ({ text: "Tu préfères…", options }));
     case "jamais":
       return mix(jamais).map((q) => ({ text: `Je n’ai jamais ${q.replace(/^…\s*/, "")}`, options: ["🙋 J’ai déjà", "😇 Jamais"] }));
+    case "bombe":
+      return bombe.map(text);
+    case "tape":
+      return Array.from({ length: 3 }, () => text("Tape le plus vite possible !"));
     case "punchline":
       return mix(punchline).map(text);
     case "quiz":

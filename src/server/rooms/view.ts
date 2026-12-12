@@ -46,6 +46,12 @@ function results(room: Room, game: Game): Result[] {
   const byVoters = (a: Result, b: Result) => b.voters.length - a.voters.length;
 
   switch (game.type) {
+    case "bombe":
+      return game.winners.map((id) => result(id, name(id), [], { avatar: avatar(id), detail: "💥 BOUM !" }));
+    case "tape":
+      return [...game.answers]
+        .sort(([, a], [, b]) => Number(b) - Number(a))
+        .map(([id, taps]) => result(id, name(id), [], { avatar: avatar(id), detail: taps }));
     case "susceptible":
       return [...countValues(game.answers.values()).keys()]
         .map((id) => result(id, name(id), chose(game.answers, id), { avatar: avatar(id) }))
@@ -63,6 +69,11 @@ function results(room: Room, game: Game): Result[] {
   }
 }
 
+function gageView(room: Room, gage: { playerId: string; text: string }) {
+  const player = room.players.get(gage.playerId);
+  return player ? { pseudo: player.pseudo, avatar: player.avatar, text: gage.text } : null;
+}
+
 function gameView(room: Room, me: string | null, now: number): GameView | null {
   const game = room.game;
   if (!game) return null;
@@ -77,11 +88,15 @@ function gameView(room: Room, me: string | null, now: number): GameView | null {
     round: game.round,
     totalRounds: game.totalRounds,
     prompt: prompt.text,
-    remainingMs: Math.max(0, game.deadline - now),
+    // La mèche de la bombe ne doit pas être connue des clients.
+    remainingMs: game.type === "bombe" && !revealed ? 0 : Math.max(0, game.deadline - now),
+    multiplier: game.multiplier,
+    holder: game.holder,
+    gage: game.phase === "podium" && game.gage ? gageView(room, game.gage) : null,
     answered: [...given.keys()],
     myAnswer: (me && given.get(me)) || null,
     choices: revealed ? [] : choices(room, game, me),
-    results: revealed ? results(room, game) : [],
+    results: revealed || game.type === "tape" ? results(room, game) : [],
     solution: revealed && prompt.target !== undefined ? String(prompt.target) : null,
     myGain: (revealed && me && game.gains.get(me)) || 0,
     scores: players

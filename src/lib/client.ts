@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import type { AckFor, Failure, MessageInput, MessageName } from "@/shared/protocol";
+import type { Fx } from "@/shared/games";
 import type { RoomView } from "@/shared/types";
 
 export function request<K extends MessageName>(socket: Socket, name: K, data: MessageInput[K]): Promise<AckFor<K>> {
@@ -43,7 +44,9 @@ export const hostKey = {
 };
 
 /** Connexion à un salon : se réauthentifie à chaque reconnexion et suit l'état envoyé par le serveur. */
-export function useRoom(authenticate: (socket: Socket) => Promise<Failure | null>) {
+export function useRoom(authenticate: (socket: Socket) => Promise<Failure | null>, onFx?: (fx: Fx) => void) {
+  const fx = useRef(onFx);
+  fx.current = onFx;
   const [view, setView] = useState<RoomView | null>(null);
   const [online, setOnline] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -72,6 +75,7 @@ export function useRoom(authenticate: (socket: Socket) => Promise<Failure | null
       setOnline(false);
     });
     socket.on("state", (next: RoomView) => setView(next));
+    socket.on("fx", (value: Fx) => fx.current?.(value));
     socket.on("kicked", () => setEnded("kicked"));
     socket.on("closed", () => setEnded("closed"));
     // Au réveil d'un téléphone verrouillé, on n'attend pas le prochain essai automatique.

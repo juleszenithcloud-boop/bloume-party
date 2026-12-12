@@ -47,6 +47,12 @@ export interface Game {
   winners: string[];
   gains: Map<string, number>;
   scores: Map<string, number>;
+  /** Points multipliés pendant les manches bonus. */
+  multiplier: number;
+  /** Joueur qui tient la bombe. */
+  holder: string | null;
+  /** Gage du dernier, tiré au podium. */
+  gage: { playerId: string; text: string } | null;
 }
 
 export interface Room {

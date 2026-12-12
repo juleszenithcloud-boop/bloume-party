@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { hostKey, identity, request, useRoom } from "@/lib/client";
 import { GameTab } from "./GameTab";
 import { MusicTab } from "./MusicTab";
+import { Reactions } from "./Reactions";
 import { RankingTab } from "./RankingTab";
 
 export function PlayScreen({ code }: { code: string }) {
@@ -63,6 +64,7 @@ export function PlayScreen({ code }: { code: string }) {
         <p className="text-right text-2xl font-black text-pink">{me.score} {me.score > 1 ? "pts" : "pt"}</p>
       </header>
       {!online && <p className="bg-destructive p-2 text-center font-semibold">Reconnexion…</p>}
+      <Reactions send={send} />
       <Tabs value={tab} onValueChange={setTab}>
         <div className="px-4">
           <TabsContent value="music">
