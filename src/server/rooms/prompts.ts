@@ -1,0 +1,43 @@
+import estimation from "@/data/estimation.json";
+import jamais from "@/data/jamais.json";
+import prefer from "@/data/prefer.json";
+import punchline from "@/data/punchline.json";
+import susceptible from "@/data/questions.json";
+import susceptibleAdult from "@/data/susceptible-adult.json";
+import quiz from "@/data/quiz.json";
+import vraifaux from "@/data/vraifaux.json";
+import type { GameType } from "@/shared/games";
+import { questionText } from "@/shared/question";
+import type { Prompt } from "./types";
+
+const text = (value: string): Prompt => ({ text: value });
+
+/** Toutes les manches possibles d'un jeu. Le mode 18+ ajoute les questions adultes. */
+export function promptsFor(type: GameType, adult: boolean): Prompt[] {
+  const mix = <T>(pack: { base: T[]; adult: T[] }) => (adult ? [...pack.base, ...pack.adult] : pack.base);
+  switch (type) {
+    case "susceptible":
+      return (adult ? [...susceptible, ...susceptibleAdult] : susceptible).map((q) => text(questionText(q)));
+    case "prefer":
+      return mix(prefer).map((options) => ({ text: "Tu préfères…", options }));
+    case "jamais":
+      return mix(jamais).map((q) => ({ text: `Je n’ai jamais ${q.replace(/^…\s*/, "")}`, options: ["🙋 J’ai déjà", "😇 Jamais"] }));
+    case "punchline":
+      return mix(punchline).map(text);
+    case "quiz":
+      return (quiz as [string, string[], number][]).map(([q, options, correct]) => ({ text: q, options, correct }));
+    case "vraifaux":
+      return (vraifaux as [string, boolean][]).map(([q, truth]) => ({ text: q, options: ["Vrai", "Faux"], correct: truth ? 0 : 1 }));
+    case "estimation":
+      return (estimation as [string, number][]).map(([q, target]) => ({ text: q, target }));
+  }
+}
+
+/** En mode 18+, au moins la moitié des manches viennent du paquet adulte. */
+export function drawPrompts(type: GameType, adult: boolean, count: number, shuffle: <T>(items: readonly T[]) => T[]): Prompt[] {
+  const base = promptsFor(type, false);
+  if (!adult) return shuffle(base).slice(0, count);
+  const known = new Set(base.map((p) => JSON.stringify(p)));
+  const extra = shuffle(promptsFor(type, true).filter((p) => !known.has(JSON.stringify(p)))).slice(0, Math.ceil(count / 2));
+  return shuffle([...extra, ...shuffle(base).slice(0, count - extra.length)]);
+}

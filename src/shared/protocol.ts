@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GAME_TYPES } from "./games";
 import { AVATARS, CODE_ALPHABET, CODE_LENGTH, PSEUDO_MAX } from "./constants";
 
 export const codeSchema = z
@@ -36,10 +37,10 @@ export const messages = {
   "music:skip": z.object({ trackId: id }),
   "music:ended": z.object({ trackId: id }),
   "music:error": z.object({ trackId: id }),
-  "game:start": empty,
+  "game:start": z.object({ type: z.enum(GAME_TYPES), adult: z.boolean() }),
   "game:stop": empty,
   "game:next": empty,
-  "game:vote": z.object({ round: z.number().int(), targetId: id }),
+  "game:answer": z.object({ round: z.number().int(), value: z.string().min(1).max(200) }),
 } as const;
 
 export type MessageName = keyof typeof messages;

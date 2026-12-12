@@ -4,9 +4,10 @@ import { useState } from "react";
 import { ConfirmButton, HomeLink, Notice, Screen } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { GamePicker } from "@/components/GamePicker";
 import { hostKey, request, useRoom, type Send } from "@/lib/client";
 import { cn } from "@/lib/utils";
-import { MAX_PLAYERS, MIN_PLAYERS_TO_PLAY } from "@/shared/constants";
+import { MAX_PLAYERS } from "@/shared/constants";
 import type { PlayerView, RoomView } from "@/shared/types";
 import { GameBoard } from "./GameBoard";
 import { MusicPlayer } from "./MusicPlayer";
@@ -45,7 +46,7 @@ export function TvScreen({ code }: { code: string }) {
 
       <section className="flex min-h-0 min-w-0 flex-col gap-[2vh]">
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {view.game ? <GameBoard view={view} game={view.game} /> : <Lobby view={view} />}
+          {view.game ? <GameBoard view={view} game={view.game} /> : <Lobby view={view} send={send} />}
         </div>
         {view.game && <PlayerStrip view={view} />}
         {view.isHost && <HostBar view={view} send={send} />}
@@ -54,7 +55,7 @@ export function TvScreen({ code }: { code: string }) {
   );
 }
 
-function Lobby({ view }: { view: RoomView }) {
+function Lobby({ view, send }: { view: RoomView; send: Send }) {
   return (
     <div className="flex flex-col gap-[3vh]">
       <h1 className="text-[clamp(1.8rem,3vw,3.5rem)] font-black">
@@ -66,6 +67,12 @@ function Lobby({ view }: { view: RoomView }) {
         <ul className="flex flex-wrap gap-3">
           {view.players.map((p) => <PlayerChip key={p.id} player={p} />)}
         </ul>
+      )}
+      {view.isHost && (
+        <>
+          <h2 className="text-[clamp(1.5rem,2.2vw,2.8rem)] font-black">Les jeux</h2>
+          <GamePicker view={view} send={send} className="md:grid-cols-2" />
+        </>
       )}
       <h2 className="text-[clamp(1.5rem,2.2vw,2.8rem)] font-black">À suivre</h2>
       {view.queue.length === 0 ? (
@@ -91,7 +98,7 @@ function PlayerChip({ player: p, voted }: { player: PlayerView; voted?: boolean 
       <span>{p.avatar}</span>
       <span>{p.pseudo}</span>
       {p.isHost && <span aria-label="hôte">👑</span>}
-      {voted && <span aria-label="a voté">✓</span>}
+      {voted && <span aria-label="a répondu">✓</span>}
       {!p.connected && <span aria-label="absent">💤</span>}
     </li>
   );
@@ -100,7 +107,7 @@ function PlayerChip({ player: p, voted }: { player: PlayerView; voted?: boolean 
 function PlayerStrip({ view }: { view: RoomView }) {
   return (
     <ul className="flex flex-wrap justify-center gap-2">
-      {view.players.map((p) => <PlayerChip key={p.id} player={p} voted={view.game?.phase === "question" && view.game.voted.includes(p.id)} />)}
+      {view.players.map((p) => <PlayerChip key={p.id} player={p} voted={(view.game?.phase === "question" || view.game?.phase === "vote") && view.game.answered.includes(p.id)} />)}
     </ul>
   );
 }
@@ -108,7 +115,6 @@ function PlayerStrip({ view }: { view: RoomView }) {
 function HostBar({ view, send }: { view: RoomView; send: Send }) {
   const [manage, setManage] = useState(false);
   const game = view.game;
-  const enough = view.players.filter((p) => p.connected).length >= MIN_PLAYERS_TO_PLAY;
   return (
     <div className="flex flex-col gap-2 border-t pt-2">
       {manage && (
@@ -123,15 +129,11 @@ function HostBar({ view, send }: { view: RoomView; send: Send }) {
         </ul>
       )}
       <div className="flex flex-wrap justify-center gap-2">
-        {(!game || game.phase === "podium") && (
-          <Button disabled={!enough} onClick={() => send("game:start", {})}>
-            {game ? "Rejouer" : "🎲 Lancer « Qui est le plus susceptible »"}
-          </Button>
-        )}
+        {game?.phase === "podium" && <Button onClick={() => send("game:start", { type: game.type, adult: game.adult })}>Rejouer</Button>}
         {game && game.phase !== "podium" && (
-          <Button variant="outline" onClick={() => send("game:next", {})}>{game.phase === "question" ? "Révéler" : "Continuer"}</Button>
+          <Button variant="outline" onClick={() => send("game:next", {})}>{game.phase === "reveal" ? "Continuer" : "Terminer"}</Button>
         )}
-        {game && <ConfirmButton onConfirm={() => void send("game:stop", {})}>{game.phase === "podium" ? "Retour au salon" : "Arrêter le jeu"}</ConfirmButton>}
+        {game && <ConfirmButton onConfirm={() => void send("game:stop", {})}>{game.phase === "podium" ? "Autre jeu" : "Arrêter le jeu"}</ConfirmButton>}
         {view.current && <Button variant="outline" onClick={() => send("music:skip", { trackId: view.current!.id })}>⏭ Passer le titre</Button>}
         <Button variant="outline" aria-expanded={manage} onClick={() => setManage(!manage)}>👥 Joueurs</Button>
         <ConfirmButton onConfirm={() => void send("host:close", {})}>Fermer le salon</ConfirmButton>

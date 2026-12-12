@@ -1,3 +1,5 @@
+import type { GameType } from "@/shared/games";
+
 export interface Player {
   id: string;
   token: string;
@@ -20,14 +22,30 @@ export interface Track {
   votes: Map<string, 1 | -1>;
 }
 
+export interface Prompt {
+  text: string;
+  options?: string[];
+  /** Index de la bonne réponse (quiz, vrai ou faux). */
+  correct?: number;
+  /** Nombre à deviner. */
+  target?: number;
+}
+
 export interface Game {
-  phase: "question" | "reveal" | "podium";
+  type: GameType;
+  adult: boolean;
+  phase: "question" | "vote" | "reveal" | "podium";
   round: number;
   totalRounds: number;
-  questions: string[];
+  prompts: Prompt[];
   deadline: number;
+  /** Réponse de chaque joueur : identifiant de joueur, index, nombre ou texte. */
+  answers: Map<string, string>;
+  /** Répliques anonymes soumises au vote. */
+  entries: { id: string; authorId: string; text: string }[];
   votes: Map<string, string>;
   winners: string[];
+  gains: Map<string, number>;
   scores: Map<string, number>;
 }
 

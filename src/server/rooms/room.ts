@@ -1,5 +1,6 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { CODE_ALPHABET, CODE_LENGTH, HOST_GRACE_MS, MAX_PLAYERS, ROOM_TTL_MS } from "@/shared/constants";
+import { forgetPlayer } from "./game";
 import { RoomError, type Player, type Room } from "./types";
 
 export function generateCode(isTaken: (code: string) => boolean): string {
@@ -49,15 +50,7 @@ export function removePlayer(room: Room, playerId: string): void {
   if (!room.players.delete(playerId)) return;
   room.queue = room.queue.filter((t) => t.addedBy !== playerId);
   for (const track of room.queue) track.votes.delete(playerId);
-  const game = room.game;
-  if (game) {
-    game.scores.delete(playerId);
-    if (game.phase === "question") {
-      game.votes.delete(playerId);
-      for (const [voter, target] of game.votes) if (target === playerId) game.votes.delete(voter);
-    }
-    game.winners = game.winners.filter((id) => id !== playerId);
-  }
+  if (room.game) forgetPlayer(room.game, playerId);
   if (room.hostPlayerId === playerId) room.hostPlayerId = null;
 }
 

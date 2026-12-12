@@ -1,43 +1,90 @@
 "use client";
 
+import { useState } from "react";
 import { ConfirmButton } from "@/components/common";
+import { GamePicker } from "@/components/GamePicker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useCountdown, type Send } from "@/lib/client";
-import { MIN_PLAYERS_TO_PLAY, ROUNDS_PER_GAME } from "@/shared/constants";
-import { questionText } from "@/shared/question";
+import { cn } from "@/lib/utils";
+import { ANSWER_MAX, GAMES } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
 
-function Question({ view, game, send }: { view: RoomView; game: GameView; send: Send }) {
+function Answer({ game, send }: { game: GameView; send: Send }) {
+  const [text, setText] = useState("");
+  const answer = (value: string) => send("game:answer", { round: game.round, value });
+
+  if (game.myAnswer) {
+    return (
+      <Card className="animate-pop items-center p-6 text-center">
+        <p className="text-2xl font-black">✅ C’est enregistré</p>
+        <p className="text-muted-foreground">Regarde la télé !</p>
+      </Card>
+    );
+  }
+  const writing = game.phase === "question" && (game.type === "punchline" || game.type === "estimation");
+  if (writing) {
+    const number = game.type === "estimation";
+    return (
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void answer(text);
+        }}
+      >
+        <Input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          inputMode={number ? "decimal" : "text"}
+          maxLength={ANSWER_MAX}
+          autoComplete="off"
+          aria-label="Ta réponse"
+          placeholder={number ? "Ton nombre" : "Ta réplique"}
+          className="h-16 text-center text-xl md:text-xl"
+        />
+        <Button size="lg" type="submit" disabled={!text.trim()}>Envoyer</Button>
+      </form>
+    );
+  }
+  if (game.choices.length === 0) return <p className="text-center text-muted-foreground">Patiente, les autres votent…</p>;
+  const people = game.type === "susceptible";
+  return (
+    <div className={cn("grid gap-3", people && "grid-cols-2")}>
+      {game.choices.map((c) => (
+        <Button
+          key={c.id}
+          variant="outline"
+          className={cn("h-auto min-h-20 rounded-2xl text-lg whitespace-normal", people && "flex-col gap-1 text-base")}
+          onClick={() => answer(c.id)}
+        >
+          {c.avatar && <span className="text-3xl">{c.avatar}</span>}
+          <span className="max-w-full break-words">{c.label}</span>
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function Question({ game, send }: { game: GameView; send: Send }) {
   const seconds = useCountdown(game.remainingMs);
   return (
     <div className="flex flex-col gap-4">
       <p className="text-center text-sm font-semibold text-muted-foreground">
         Manche {game.round}/{game.totalRounds} · {seconds} s
       </p>
-      <p className="text-center text-xl font-bold">{questionText(game.question)}</p>
-      {game.myVote ? (
-        <Card className="animate-pop items-center p-6 text-center">
-          <p className="text-2xl font-black">✅ Vote secret enregistré</p>
-          <p className="text-muted-foreground">Regarde la télé !</p>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-2 gap-3">
-          {view.players.map((p) => (
-            <Button key={p.id} variant="outline" className="h-24 flex-col gap-1 rounded-2xl text-base" onClick={() => send("game:vote", { round: game.round, targetId: p.id })}>
-              <span className="text-3xl">{p.avatar}</span>
-              <span className="max-w-full truncate">{p.pseudo}</span>
-            </Button>
-          ))}
-        </div>
-      )}
+      <p className="text-center text-xl font-bold">{game.prompt}</p>
+      {game.phase === "vote" && <p className="text-center font-semibold text-pink">Vote pour la meilleure !</p>}
+      <Answer game={game} send={send} />
     </div>
   );
 }
 
 function Outcome({ view, game }: { view: RoomView; game: GameView }) {
   if (game.phase === "podium") {
-    const place = game.scores.filter((s) => s.points > (game.scores.find((x) => x.playerId === view.me)?.points ?? 0)).length + 1;
+    const mine = game.scores.find((x) => x.playerId === view.me)?.points ?? 0;
+    const place = game.scores.filter((s) => s.points > mine).length + 1;
     return (
       <Card className="animate-pop items-center p-6 text-center">
         <p className="text-6xl">{["🥇", "🥈", "🥉"][place - 1] ?? "🎉"}</p>
@@ -46,53 +93,41 @@ function Outcome({ view, game }: { view: RoomView; game: GameView }) {
       </Card>
     );
   }
-  const won = !!game.myVote && game.winners.includes(game.myVote);
-  const names = game.results.filter((r) => game.winners.includes(r.playerId)).map((r) => r.pseudo);
   return (
     <Card className="animate-pop items-center p-6 text-center">
-      <p className="text-5xl">{won ? "🎯" : "🙃"}</p>
-      <p className="text-2xl font-black">{won ? "+1 point !" : "Pas de point"}</p>
-      <p>{names.length ? `La majorité : ${names.join(" et ")}` : "Pas de majorité cette fois."}</p>
+      <p className="text-5xl">{game.myGain ? "🎯" : "🙃"}</p>
+      <p className="text-2xl font-black">{game.myGain ? `+${game.myGain} ${game.myGain > 1 ? "points" : "point"} !` : "Pas de point"}</p>
+      <p className="text-muted-foreground">Le détail est sur la télé.</p>
     </Card>
   );
 }
 
 export function GameTab({ view, send }: { view: RoomView; send: Send }) {
   const game = view.game;
-  const enough = view.players.filter((p) => p.connected).length >= MIN_PLAYERS_TO_PLAY;
-  const startButton = (label: string) => (
-    <>
-      <Button size="lg" className="glow h-16 text-xl font-bold" disabled={!enough} onClick={() => send("game:start", {})}>
-        {label}
-      </Button>
-      {!enough && <p className="text-center text-muted-foreground">Il faut au moins {MIN_PLAYERS_TO_PLAY} joueurs.</p>}
-    </>
-  );
 
   if (!game) {
-    return (
-      <div className="flex flex-col gap-4">
-        <Card className="p-5 text-center">
-          <p className="text-2xl font-black">Qui est le plus susceptible de…</p>
-          <p className="text-muted-foreground">{ROUNDS_PER_GAME} manches, vote secret. 1 point si tu votes comme la majorité.</p>
-        </Card>
-        {view.isHost ? startButton("Lancer le jeu") : <p className="text-center text-muted-foreground">En attente de l’hôte…</p>}
+    return view.isHost ? (
+      <GamePicker view={view} send={send} />
+    ) : (
+      <div className="flex flex-col gap-3 text-center">
+        <p className="text-2xl font-black">🎲 {Object.keys(GAMES).length} jeux disponibles</p>
+        <p className="text-muted-foreground">L’hôte choisit, prépare-toi !</p>
       </div>
     );
   }
 
+  const open = game.phase === "question" || game.phase === "vote";
   return (
     <div className="flex flex-col gap-4">
-      {game.phase === "question" ? <Question key={game.round} view={view} game={game} send={send} /> : <Outcome view={view} game={game} />}
+      {open ? <Question key={`${game.round}-${game.phase}`} game={game} send={send} /> : <Outcome view={view} game={game} />}
       {view.isHost && (
         <div className="mt-4 flex flex-col gap-2 border-t pt-4">
-          {game.phase === "podium" && startButton("Rejouer")}
-          {game.phase !== "podium" && (
-            <Button variant="outline" onClick={() => send("game:next", {})}>
-              {game.phase === "question" ? "Révéler maintenant" : "Continuer"}
-            </Button>
+          {game.phase === "podium" ? (
+            <Button size="lg" onClick={() => send("game:start", { type: game.type, adult: game.adult })}>Rejouer</Button>
+          ) : (
+            <Button variant="outline" onClick={() => send("game:next", {})}>{open ? "Terminer maintenant" : "Continuer"}</Button>
           )}
-          <ConfirmButton onConfirm={() => void send("game:stop", {})}>{game.phase === "podium" ? "Fermer le podium" : "Arrêter le jeu"}</ConfirmButton>
+          <ConfirmButton onConfirm={() => void send("game:stop", {})}>{game.phase === "podium" ? "Choisir un autre jeu" : "Arrêter le jeu"}</ConfirmButton>
         </div>
       )}
     </div>

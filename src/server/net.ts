@@ -38,7 +38,8 @@ export function clientIp(headers: Headers, address: string, trustProxy: boolean)
 /** Adresse du QR code : PUBLIC_URL, sinon le domaine du proxy, sinon l'IP locale du PC. */
 export function joinBaseUrl(headers: Headers, port: number, trustProxy: boolean, forced = process.env.PUBLIC_URL): string {
   if (!forced?.trim() && trustProxy && headers.host) {
-    const proto = lastValue(headers["x-forwarded-proto"]) === "https" ? "https" : "http";
+    // Traefik annonce « wss » (et non « https ») sur une connexion WebSocket.
+    const proto = ["https", "wss"].includes(lastValue(headers["x-forwarded-proto"])) ? "https" : "http";
     return `${proto}://${lastValue(headers.host)}`;
   }
   return publicBaseUrl(port, forced);

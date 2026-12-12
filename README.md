@@ -60,8 +60,10 @@ $env:PUBLIC_URL="192.168.1.20"; npm run dev
 ## Règles
 
 - **Musique** : colle un lien YouTube, vote 👍 ou 👎. La file se trie par score, puis par ancienneté. 3 titres en attente par joueur, pas de doublon. Clique sur « Activer le son » sur la télé (le navigateur bloque la lecture automatique).
-- **Qui est le plus susceptible de…** : 3 joueurs minimum, 10 manches, vote secret de 30 s, on peut voter pour soi. Tu gagnes 1 point si tu as voté comme la majorité. Il faut au moins 2 voix pour former une majorité ; en cas d'égalité en tête, tous les ex æquo comptent.
-- Les questions sont dans `src/data/questions.json` (la phrase commence toujours par « Qui est le plus susceptible de/d' »).
+- **7 jeux**, 3 joueurs minimum : Qui est le plus susceptible, Tu préfères, La meilleure réplique, Je n’ai jamais, Quiz, Vrai ou faux, Au plus proche.
+- **Mode 18+** : case à cocher avant de lancer ; ajoute des questions entre adultes aux quatre premiers jeux.
+- Jeux à majorité : il faut au moins 2 voix, et les ex æquo comptent tous.
+- Les questions sont dans les fichiers JSON de `src/data`.
 
 ## Bon à savoir
 

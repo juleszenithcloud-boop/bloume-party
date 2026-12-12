@@ -3,6 +3,9 @@ import SwiftUI
 let appBackground = Color(red: 15 / 255, green: 7 / 255, blue: 32 / 255)
 let violet = Color(red: 124 / 255, green: 58 / 255, blue: 237 / 255)
 
+/// Serveur utilisé tant que le joueur n’en choisit pas un autre.
+let defaultServer = "https://4sr5eug0s9gyniscokeqh4hn.179.61.190.49.sslip.io"
+
 /// Accepte "party.mondomaine.fr" comme "http://192.168.1.20:3000".
 func serverURL(from text: String) -> URL? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -13,7 +16,7 @@ func serverURL(from text: String) -> URL? {
 }
 
 struct ContentView: View {
-    @AppStorage("server") private var server = ""
+    @AppStorage("server") private var server = defaultServer
     @State private var path = "/"
     @State private var failed = false
     @State private var attempt = 0

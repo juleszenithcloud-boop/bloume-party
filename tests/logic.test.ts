@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { questionText } from "@/shared/question";
 import { clientIp, joinBaseUrl, publicBaseUrl } from "@/server/net";
 import { RateLimiter } from "@/server/rateLimit";
-import { majority, nextRound, reveal, startGame, tick, vote } from "@/server/rooms/game";
+import { advance, answer, majority, nextRound, shuffle, startGame, tick } from "@/server/rooms/game";
+import { drawPrompts, promptsFor } from "@/server/rooms/prompts";
+import { GAME_TYPES, GAMES } from "@/shared/games";
 import { addTrack, finishTrack, voteTrack } from "@/server/rooms/music";
 import { addPlayer, createRoom, expireHost, isExpired, removePlayer } from "@/server/rooms/room";
 import { roomView } from "@/server/rooms/view";
@@ -105,61 +107,103 @@ describe("file de musique", () => {
   });
 });
 
-describe("votes et scores", () => {
-  const votes = (...targets: string[]) => new Map(targets.map((t, i) => [`v${i}`, t]));
+describe("jeux", () => {
+  const answers = (...values: string[]) => new Map(values.map((v, i) => [`v${i}`, v]));
+  const play = (room: ReturnType<typeof party>["room"], ids: string[], values: string[]) =>
+    values.forEach((v, i) => answer(room, ids[i]!, room.game!.round, v, 1));
 
   it("désigne la majorité, avec ex æquo, sinon personne", () => {
-    expect(majority(votes("a", "a", "b"))).toEqual(["a"]);
-    expect(majority(votes("a", "a", "b", "b", "c"))).toEqual(["a", "b"]);
-    expect(majority(votes("a", "b", "c"))).toEqual([]);
-    expect(majority(votes())).toEqual([]);
+    expect(majority(answers("a", "a", "b"))).toEqual(["a"]);
+    expect(majority(answers("a", "a", "b", "b", "c"))).toEqual(["a", "b"]);
+    expect(majority(answers("a", "b", "c"))).toEqual([]);
+    expect(majority(answers())).toEqual([]);
   });
 
   it("donne 1 point à ceux qui ont voté comme la majorité", () => {
     const { room, ids, players } = party();
-    startGame(room, ["q1", "q2"], 0);
-    vote(room, ids[0]!, 1, ids[1]!, 1);
-    vote(room, ids[1]!, 1, ids[1]!, 1);
-    vote(room, ids[2]!, 1, ids[0]!, 1);
+    startGame(room, "susceptible", false, 0);
+    play(room, ids, [ids[1]!, ids[1]!, ids[0]!]);
     expect(tick(room, 2)).toBe(true);
     expect(players.map((p) => p.score)).toEqual([1, 1, 0]);
   });
 
-  it("cache les votes avant la révélation et refuse de voter deux fois", () => {
+  it("cache réponses et solution avant la fin, et refuse de répondre deux fois", () => {
     const { room, ids } = party();
-    startGame(room, ["q1"], 0);
-    vote(room, ids[0]!, 1, ids[1]!, 1);
-    expect(() => vote(room, ids[0]!, 1, ids[2]!, 2)).toThrow("déjà voté");
-    const view = roomView(room, ids[2]!, false, 2).game!;
-    expect(view).toMatchObject({ results: [], winners: [], myVote: null });
+    startGame(room, "estimation", false, 0, [{ text: "?", target: 100 }]);
+    answer(room, ids[0]!, 1, "90", 1);
+    expect(() => answer(room, ids[0]!, 1, "100", 2)).toThrow("déjà répondu");
+    expect(() => answer(room, ids[1]!, 1, "beaucoup", 2)).toThrow("un nombre");
+    expect(roomView(room, ids[2]!, false, 2).game).toMatchObject({ results: [], solution: null, myAnswer: null });
   });
 
-  it("n'attend pas les absents et révèle au bout de 30 s", () => {
+  it("récompense la bonne réponse au quiz et le plus proche à l’estimation", () => {
+    const quiz = party();
+    startGame(quiz.room, "quiz", false, 0, [{ text: "?", options: ["a", "b", "c", "d"], correct: 2 }]);
+    expect(() => answer(quiz.room, quiz.ids[0]!, 1, "7", 1)).toThrow("invalide");
+    play(quiz.room, quiz.ids, ["2", "0", "2"]);
+    advance(quiz.room, 2);
+    expect(quiz.players.map((p) => p.score)).toEqual([1, 0, 1]);
+
+    const guess = party();
+    startGame(guess.room, "estimation", false, 0, [{ text: "?", target: 100 }]);
+    play(guess.room, guess.ids, ["10", "110", "90"]);
+    advance(guess.room, 2);
+    expect(guess.players.map((p) => p.score)).toEqual([0, 1, 1]);
+  });
+
+  it("répliques : écriture, vote anonyme, 1 point par voix", () => {
+    const { room, ids, players } = party();
+    startGame(room, "punchline", false, 0);
+    play(room, ids, ["un", "deux", "trois"]);
+    tick(room, 2);
+    expect(room.game!.phase).toBe("vote");
+    const entry = (author: string) => room.game!.entries.find((e) => e.authorId === author)!.id;
+    const choices = roomView(room, ids[0]!, false, 2).game!.choices;
+    expect(choices).toHaveLength(2);
+    expect(JSON.stringify(choices)).not.toContain(ids[1]);
+    expect(() => answer(room, ids[0]!, 1, entry(ids[0]!), 3)).toThrow("la tienne");
+    play(room, ids, [entry(ids[1]!), entry(ids[2]!), entry(ids[1]!)]);
+    tick(room, 4);
+    expect(players.map((p) => p.score)).toEqual([0, 2, 1]);
+  });
+
+  it("n’attend pas les absents et avance au bout du temps", () => {
     const { room, ids, players } = party(["A", "B", "C", "D"]);
-    startGame(room, ["q1"], 0);
+    startGame(room, "susceptible", false, 0);
     players[3]!.connections = 0;
-    vote(room, ids[0]!, 1, ids[3]!, 1);
-    vote(room, ids[1]!, 1, ids[3]!, 1);
+    play(room, ids, [ids[3]!, ids[3]!]);
     expect(tick(room, 2)).toBe(false);
     expect(tick(room, VOTE_DURATION_MS)).toBe(true);
     expect(room.game!.phase).toBe("reveal");
     expect(players[0]!.score).toBe(1);
   });
 
-  it("enchaîne 10 manches puis le podium", () => {
-    const { room } = party();
-    startGame(room, Array.from({ length: 30 }, (_, i) => `q${i}`), 0);
-    for (let i = 0; i < 10; i++) {
-      expect(room.game!.round).toBe(i + 1);
-      reveal(room, 0);
-      nextRound(room, 0);
+  it("chaque jeu va jusqu’au podium, avec ou sans mode 18+", () => {
+    for (const type of GAME_TYPES) {
+      for (const adult of [false, true]) {
+        const { room } = party();
+        startGame(room, type, adult, 0);
+        expect(room.game!.totalRounds).toBe(GAMES[type].rounds);
+        for (let i = 0; i < GAMES[type].rounds; i++) {
+          advance(room, 0);
+          nextRound(room, 0);
+        }
+        expect(room.game!.phase).toBe("podium");
+      }
     }
-    expect(room.game!.phase).toBe("podium");
+  });
+
+  it("ne sort les questions adultes qu’en mode 18+", () => {
+    const family = new Set(promptsFor("punchline", false).map((p) => p.text));
+    for (let i = 0; i < 20; i++) {
+      expect(drawPrompts("punchline", false, 5, shuffle).every((p) => family.has(p.text))).toBe(true);
+    }
+    expect(drawPrompts("punchline", true, 5, shuffle).filter((p) => !family.has(p.text))).toHaveLength(3);
   });
 
   it("exige 3 joueurs connectés", () => {
     const { room } = party(["A", "B"]);
-    expect(() => startGame(room, ["q"], 0)).toThrow("au moins 3");
+    expect(() => startGame(room, "quiz", false, 0)).toThrow("au moins 3");
   });
 });
 
@@ -209,6 +253,7 @@ describe("derrière un proxy", () => {
 
   it("met le domaine public dans le QR code", () => {
     expect(joinBaseUrl(headers, 3000, true, undefined)).toBe("https://party.example");
+    expect(joinBaseUrl({ ...headers, "x-forwarded-proto": "wss" }, 3000, true, undefined)).toBe("https://party.example");
     expect(joinBaseUrl(headers, 3000, true, "https://autre.example")).toBe("https://autre.example");
   });
 });

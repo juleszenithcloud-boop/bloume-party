@@ -1,7 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode";
 import type { Server, Socket } from "socket.io";
-import questions from "@/data/questions.json";
 import { MAX_PLAYERS } from "@/shared/constants";
 import { messages, type Ack, type MessageData, type MessageName } from "@/shared/protocol";
 import { clientIp, joinBaseUrl } from "./net";
@@ -222,9 +221,9 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
     "music:skip": (socket, { trackId }) => skip(asHost(socket), trackId),
     "music:ended": (socket, { trackId }) => skip(asScreen(socket), trackId),
     "music:error": (socket, { trackId }) => skip(asScreen(socket), trackId),
-    "game:start": (socket) => {
+    "game:start": (socket, { type, adult }) => {
       const room = asHost(socket);
-      game.startGame(room, questions, Date.now());
+      game.startGame(room, type, adult, Date.now());
       broadcast(room);
     },
     "game:stop": (socket) => {
@@ -235,14 +234,14 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
     "game:next": (socket) => {
       const room = asHost(socket);
       const now = Date.now();
-      if (room.game?.phase === "question") game.reveal(room, now);
-      else game.nextRound(room, now);
+      if (room.game?.phase === "reveal") game.nextRound(room, now);
+      else game.advance(room, now);
       broadcast(room);
     },
-    "game:vote": (socket, { round, targetId }) => {
+    "game:answer": (socket, { round, value }) => {
       const { room, player } = asPlayer(socket);
       const now = Date.now();
-      game.vote(room, player.id, round, targetId, now);
+      game.answer(room, player.id, round, value, now);
       game.tick(room, now);
       broadcast(room);
     },

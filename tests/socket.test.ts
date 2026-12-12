@@ -55,19 +55,19 @@ describe("serveur temps réel", () => {
 
     // Un téléphone ne peut rien faire qui soit réservé à l'hôte ou à la télé.
     for (const name of ["game:start", "game:stop", "host:close"]) {
-      expect(await b.send(name)).toMatchObject({ ok: false, error: "Réservé à l'hôte." });
+      expect(await b.send(name, name === "game:start" ? { type: "quiz", adult: true } : {})).toMatchObject({ ok: false, error: "Réservé à l'hôte." });
     }
     expect(await b.send("host:kick", { playerId: ids[0]!.playerId })).toMatchObject({ ok: false });
     expect(await b.send("music:ended", { trackId: "x" })).toMatchObject({ ok: false, error: "Réservé à la télé." });
     expect(await b.send("player:resume", { code, playerId: ids[0]!.playerId, token: "faux" })).toMatchObject({ ok: false });
-    expect(await b.send("game:vote", { round: "1" })).toMatchObject({ ok: false });
+    expect(await b.send("game:answer", { round: "1" })).toMatchObject({ ok: false });
     expect(await b.send("inconnu")).toMatchObject({ ok: false, error: "Message inconnu." });
 
     // Jeu : un téléphone se verrouille puis revient avec sa place et son score.
     expect(await tv.send("host:setHost", { playerId: ids[0]!.playerId })).toMatchObject({ ok: true });
-    expect(await a.send("game:start")).toMatchObject({ ok: true });
+    expect(await a.send("game:start", { type: "susceptible", adult: false })).toMatchObject({ ok: true });
     for (const phone of phones) {
-      expect(await phone.send("game:vote", { round: 1, targetId: ids[1]!.playerId })).toMatchObject({ ok: true });
+      expect(await phone.send("game:answer", { round: 1, value: ids[1]!.playerId })).toMatchObject({ ok: true });
     }
     await wait();
     expect(tv.state.view!.game!.phase).toBe("reveal");

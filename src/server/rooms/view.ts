@@ -1,7 +1,7 @@
-import type { GameView, RoomView, TrackView } from "@/shared/types";
-import { countVotes } from "./game";
+import type { Choice, GameView, Result, RoomView, TrackView } from "@/shared/types";
+import { countValues } from "./game";
 import { sortQueue, trackScore } from "./music";
-import type { Room, Track } from "./types";
+import type { Game, Room, Track } from "./types";
 
 function trackView(track: Track, me: string | null): TrackView {
   const votes = [...track.votes.values()];
@@ -19,33 +19,71 @@ function trackView(track: Track, me: string | null): TrackView {
   };
 }
 
+/** Ce que le joueur peut toucher pendant la manche. */
+function choices(room: Room, game: Game, me: string | null): Choice[] {
+  if (game.phase === "vote") {
+    return game.entries.filter((e) => e.authorId !== me).map((e) => ({ id: e.id, label: e.text }));
+  }
+  if (game.type === "susceptible") {
+    return [...room.players.values()].map((p) => ({ id: p.id, label: p.pseudo, avatar: p.avatar }));
+  }
+  return (game.prompts[game.round - 1]?.options ?? []).map((label, i) => ({ id: String(i), label }));
+}
+
+/** Détail de la manche, envoyé seulement une fois terminée. */
+function results(room: Room, game: Game): Result[] {
+  const prompt = game.prompts[game.round - 1]!;
+  const avatar = (id: string) => room.players.get(id)?.avatar ?? "❔";
+  const name = (id: string) => room.players.get(id)?.pseudo ?? "?";
+  const chose = (from: Map<string, string>, value: string) => [...from].filter(([, v]) => v === value).map(([id]) => avatar(id));
+  const result = (id: string, label: string, voters: string[], extra?: Partial<Result>): Result => ({
+    id,
+    label,
+    voters,
+    win: game.winners.includes(id),
+    ...extra,
+  });
+  const byVoters = (a: Result, b: Result) => b.voters.length - a.voters.length;
+
+  switch (game.type) {
+    case "susceptible":
+      return [...countValues(game.answers.values()).keys()]
+        .map((id) => result(id, name(id), chose(game.answers, id), { avatar: avatar(id) }))
+        .sort(byVoters);
+    case "estimation":
+      return [...game.answers]
+        .sort(([, a], [, b]) => Math.abs(Number(a) - prompt.target!) - Math.abs(Number(b) - prompt.target!))
+        .map(([id, value]) => result(id, name(id), [], { avatar: avatar(id), detail: value }));
+    case "punchline":
+      return game.entries
+        .map((e) => result(e.id, e.text, chose(game.votes, e.id), { avatar: avatar(e.authorId), detail: name(e.authorId) }))
+        .sort(byVoters);
+    default:
+      return (prompt.options ?? []).map((label, i) => result(String(i), label, chose(game.answers, String(i))));
+  }
+}
+
 function gameView(room: Room, me: string | null, now: number): GameView | null {
   const game = room.game;
   if (!game) return null;
   const players = [...room.players.values()];
-  const counts = countVotes(game.votes);
-  const revealed = game.phase !== "question";
+  const prompt = game.prompts[game.round - 1]!;
+  const revealed = game.phase === "reveal" || game.phase === "podium";
+  const given = game.phase === "vote" ? game.votes : game.answers;
   return {
+    type: game.type,
+    adult: game.adult,
     phase: game.phase,
     round: game.round,
     totalRounds: game.totalRounds,
-    question: game.questions[game.round - 1] ?? "",
+    prompt: prompt.text,
     remainingMs: Math.max(0, game.deadline - now),
-    voted: [...game.votes.keys()],
-    myVote: (me && game.votes.get(me)) || null,
-    results: revealed
-      ? players
-          .filter((p) => counts.has(p.id))
-          .map((p) => ({
-            playerId: p.id,
-            pseudo: p.pseudo,
-            avatar: p.avatar,
-            votes: counts.get(p.id)!,
-            voters: [...game.votes].filter(([, t]) => t === p.id).map(([v]) => room.players.get(v)?.avatar ?? "❔"),
-          }))
-          .sort((a, b) => b.votes - a.votes)
-      : [],
-    winners: revealed ? game.winners : [],
+    answered: [...given.keys()],
+    myAnswer: (me && given.get(me)) || null,
+    choices: revealed ? [] : choices(room, game, me),
+    results: revealed ? results(room, game) : [],
+    solution: revealed && prompt.target !== undefined ? String(prompt.target) : null,
+    myGain: (revealed && me && game.gains.get(me)) || 0,
     scores: players
       .map((p) => ({ playerId: p.id, pseudo: p.pseudo, avatar: p.avatar, points: game.scores.get(p.id) ?? 0 }))
       .sort((a, b) => b.points - a.points),
