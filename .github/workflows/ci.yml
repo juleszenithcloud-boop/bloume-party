@@ -1,0 +1,25 @@
+name: Serveur
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - name: Construire et démarrer l'image Docker
+        run: |
+          docker build -t bloume .
+          docker run -d --name bloume -p 3000:3000 bloume
+          curl --retry 30 --retry-delay 2 --retry-all-errors -fsS -o /dev/null http://localhost:3000/ || { docker logs bloume; exit 1; }
+          docker logs bloume

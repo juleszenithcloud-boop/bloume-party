@@ -1,0 +1,95 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { HomeLink, Notice, Screen } from "@/components/common";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { hostKey, identity, request, useRoom } from "@/lib/client";
+import { GameTab } from "./GameTab";
+import { MusicTab } from "./MusicTab";
+import { RankingTab } from "./RankingTab";
+
+export function PlayScreen({ code }: { code: string }) {
+  const router = useRouter();
+  const [tab, setTab] = useState("music");
+  const { view, online, failure, ended, notice, send } = useRoom(async (socket) => {
+    const me = identity.tab(code) ?? identity.saved(code);
+    if (!me) {
+      router.replace(`/join/${code}`);
+      return null;
+    }
+    identity.save(code, me);
+    const ack = await request(socket, "player:resume", { code, playerId: me.playerId, token: me.token, hostKey: hostKey.get(code) });
+    return ack.ok ? null : ack;
+  });
+
+  useEffect(() => {
+    if (ended === "kicked") identity.clear(code);
+    if (failure?.reason === "unauthorized") {
+      identity.clear(code);
+      router.replace(`/join/${code}`);
+    }
+  }, [ended, failure, code, router]);
+
+  // Bascule sur l'onglet Jeux quand une partie démarre.
+  const playing = !!view?.game;
+  useEffect(() => {
+    if (playing) setTab("game");
+  }, [playing]);
+
+  if (ended || failure?.reason === "not_found") {
+    const title = ended === "kicked" ? "L’hôte t’a retiré du salon." : ended === "closed" ? "Le salon est fermé." : failure!.error;
+    return (
+      <Screen title={title}>
+        <HomeLink />
+      </Screen>
+    );
+  }
+  const me = view?.players.find((p) => p.id === view.me);
+  if (!view || !me) return <Screen title="Connexion…" />;
+
+  return (
+    <main className="mx-auto max-w-md pb-24">
+      <Notice text={notice} />
+      <header className="flex items-center gap-3 p-4">
+        <span className="text-4xl">{me.avatar}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xl font-bold">{me.pseudo}</p>
+          <p className="text-sm text-muted-foreground">
+            Salon {code}
+            {view.isHost && " · 👑 Hôte"}
+          </p>
+        </div>
+        <p className="text-right text-2xl font-black text-pink">{me.score} {me.score > 1 ? "pts" : "pt"}</p>
+      </header>
+      {!online && <p className="bg-destructive p-2 text-center font-semibold">Reconnexion…</p>}
+      <Tabs value={tab} onValueChange={setTab}>
+        <div className="px-4">
+          <TabsContent value="music">
+            <MusicTab view={view} send={send} />
+          </TabsContent>
+          <TabsContent value="game">
+            <GameTab view={view} send={send} />
+          </TabsContent>
+          <TabsContent value="ranking">
+            <RankingTab view={view} send={send} onLeave={() => {
+              void send("player:leave", {}).then((ok) => {
+                if (!ok) return;
+                identity.clear(code);
+                router.replace("/");
+              });
+            }} />
+          </TabsContent>
+        </div>
+        <TabsList className="fixed inset-x-0 bottom-0 z-40 mx-auto h-20! w-full max-w-md rounded-none border-t bg-card p-2">
+          {[["music", "🎵", "Musique"], ["game", "🎲", "Jeux"], ["ranking", "🏆", "Classement"]].map(([value, icon, label]) => (
+            <TabsTrigger key={value} value={value!} className="h-full flex-col gap-0 text-base data-[state=active]:bg-primary! data-[state=active]:text-white!">
+              <span aria-hidden className="text-xl">{icon}</span>
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    </main>
+  );
+}

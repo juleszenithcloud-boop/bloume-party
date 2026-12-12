@@ -1,0 +1,109 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { Server } from "socket.io";
+import { io, type Socket } from "socket.io-client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { MemoryRoomStore } from "@/server/rooms/store";
+import { attachSockets } from "@/server/socket";
+import type { RoomView } from "@/shared/types";
+
+const server = createServer();
+const ioServer = new Server(server);
+const stop = attachSockets(ioServer, new MemoryRoomStore(), 3000, async (videoId) => ({ videoId, title: videoId, thumbnail: "" }));
+let url = "";
+const clients: Socket[] = [];
+
+beforeAll(async () => {
+  await new Promise<void>((done) => server.listen(0, done));
+  url = `http://localhost:${(server.address() as AddressInfo).port}`;
+});
+afterAll(async () => {
+  stop();
+  clients.forEach((c) => c.disconnect());
+  await ioServer.close();
+});
+
+function client() {
+  const socket = io(url, { transports: ["websocket"], forceNew: true });
+  const state: { view?: RoomView; events: string[] } = { events: [] };
+  socket.on("state", (v) => (state.view = v));
+  socket.on("kicked", () => state.events.push("kicked"));
+  socket.on("closed", () => state.events.push("closed"));
+  clients.push(socket);
+  const send = (name: string, data: unknown = {}) => socket.timeout(2000).emitWithAck(name, data);
+  return { socket, state, send };
+}
+const wait = () => new Promise((r) => setTimeout(r, 60));
+
+describe("serveur temps réel", () => {
+  it("soirée : droits, reconnexion, télé rechargée, fermeture", async () => {
+    const tv = client();
+    const { code, hostKey } = await tv.send("room:create");
+    expect(code).toMatch(/^[A-Z]{4}$/);
+    const watch = await tv.send("tv:watch", { code, hostKey });
+    expect(watch).toMatchObject({ ok: true, isHost: true });
+    expect(watch.joinUrl).toContain(`/join/${code}`);
+
+    const phones = [client(), client(), client()];
+    const ids: { playerId: string; token: string }[] = [];
+    for (const [i, phone] of phones.entries()) {
+      ids.push(await phone.send("player:join", { code, pseudo: `J${i}`, avatar: "🦊" }));
+    }
+    const [a, b, c] = phones as [ReturnType<typeof client>, ReturnType<typeof client>, ReturnType<typeof client>];
+    await wait();
+    expect(tv.state.view!.players).toHaveLength(3);
+
+    // Un téléphone ne peut rien faire qui soit réservé à l'hôte ou à la télé.
+    for (const name of ["game:start", "game:stop", "host:close"]) {
+      expect(await b.send(name)).toMatchObject({ ok: false, error: "Réservé à l'hôte." });
+    }
+    expect(await b.send("host:kick", { playerId: ids[0]!.playerId })).toMatchObject({ ok: false });
+    expect(await b.send("music:ended", { trackId: "x" })).toMatchObject({ ok: false, error: "Réservé à la télé." });
+    expect(await b.send("player:resume", { code, playerId: ids[0]!.playerId, token: "faux" })).toMatchObject({ ok: false });
+    expect(await b.send("game:vote", { round: "1" })).toMatchObject({ ok: false });
+    expect(await b.send("inconnu")).toMatchObject({ ok: false, error: "Message inconnu." });
+
+    // Jeu : un téléphone se verrouille puis revient avec sa place et son score.
+    expect(await tv.send("host:setHost", { playerId: ids[0]!.playerId })).toMatchObject({ ok: true });
+    expect(await a.send("game:start")).toMatchObject({ ok: true });
+    for (const phone of phones) {
+      expect(await phone.send("game:vote", { round: 1, targetId: ids[1]!.playerId })).toMatchObject({ ok: true });
+    }
+    await wait();
+    expect(tv.state.view!.game!.phase).toBe("reveal");
+    c.socket.disconnect();
+    await wait();
+    expect(tv.state.view!.players[2]!.connected).toBe(false);
+    const back = client();
+    expect(await back.send("player:resume", { code, ...ids[2]! })).toMatchObject({ ok: true });
+    await wait();
+    expect(back.state.view!.players[2]).toMatchObject({ pseudo: "J2", score: 1, connected: true });
+
+    // Musique puis télé rechargée.
+    expect(await a.send("music:add", { url: "https://youtu.be/dQw4w9WgXcQ" })).toMatchObject({ ok: true });
+    tv.socket.disconnect();
+    const tv2 = client();
+    expect(await tv2.send("tv:watch", { code, hostKey })).toMatchObject({ ok: true, isHost: true });
+    await wait();
+    expect(tv2.state.view!.current!.videoId).toBe("dQw4w9WgXcQ");
+    expect(tv2.state.view!.game).not.toBeNull();
+
+    // Départ de l'hôte, expulsion, fermeture.
+    expect(await a.send("player:leave")).toMatchObject({ ok: true });
+    await wait();
+    expect(tv2.state.view!.players.find((p) => p.isHost)!.pseudo).toBe("J1");
+    expect(await b.send("host:kick", { playerId: ids[2]!.playerId })).toMatchObject({ ok: true });
+    await wait();
+    expect(back.state.events).toContain("kicked");
+    expect(await b.send("host:close")).toMatchObject({ ok: true });
+    await wait();
+    expect(tv2.state.events).toContain("closed");
+    expect(await client().send("room:peek", { code })).toMatchObject({ ok: false, reason: "not_found" });
+  });
+
+  it("freine le spam", async () => {
+    const phone = client();
+    const answers = await Promise.all(Array.from({ length: 20 }, () => phone.send("player:leave")));
+    expect(answers.some((a) => a.error === "Trop d'actions, doucement !")).toBe(true);
+  });
+});

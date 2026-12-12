@@ -1,0 +1,18 @@
+export const MAX_PLAYERS = 20;
+export const CODE_LENGTH = 4;
+export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+export const PSEUDO_MAX = 16;
+export const MAX_PENDING_TRACKS = 3;
+export const ROUNDS_PER_GAME = 10;
+export const MIN_PLAYERS_TO_PLAY = 3;
+export const VOTE_DURATION_MS = 30_000;
+export const REVEAL_DURATION_MS = 9_000;
+export const ROOM_TTL_MS = 2 * 60 * 60 * 1000;
+export const HOST_GRACE_MS = 2 * 60 * 1000;
+
+export const AVATARS = [
+  "🦊", "🐼", "🐸", "🐙", "🦄", "🐵", "🐯", "🐰", "🐧", "🦁",
+  "🐨", "🐷", "🦉", "🦖", "🐝", "🦋", "🐢", "🦈", "👻", "🤖",
+  "👽", "🎃", "🍕", "🌵",
+] as const;
+export type Avatar = (typeof AVATARS)[number];

@@ -1,0 +1,141 @@
+"use client";
+
+import { useState } from "react";
+import { ConfirmButton, HomeLink, Notice, Screen } from "@/components/common";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { hostKey, request, useRoom, type Send } from "@/lib/client";
+import { cn } from "@/lib/utils";
+import { MAX_PLAYERS, MIN_PLAYERS_TO_PLAY } from "@/shared/constants";
+import type { PlayerView, RoomView } from "@/shared/types";
+import { GameBoard } from "./GameBoard";
+import { MusicPlayer } from "./MusicPlayer";
+
+export function TvScreen({ code }: { code: string }) {
+  const [invite, setInvite] = useState<{ qr: string; joinUrl: string; owner: boolean } | null>(null);
+  const { view, online, failure, ended, notice, send } = useRoom(async (socket) => {
+    const ack = await request(socket, "tv:watch", { code, hostKey: hostKey.get(code) });
+    if (!ack.ok) return ack;
+    setInvite({ qr: ack.qr, joinUrl: ack.joinUrl, owner: ack.isHost });
+    return null;
+  });
+
+  if (ended === "closed" || failure?.reason === "not_found") {
+    return (
+      <Screen title={ended ? "Le salon est fermé." : failure!.error}>
+        <HomeLink />
+      </Screen>
+    );
+  }
+  if (!view || !invite) return <Screen title="Connexion…" />;
+
+  return (
+    <main className="grid min-h-dvh gap-[2vw] p-[2vw] lg:h-dvh lg:grid-cols-[minmax(300px,26vw)_minmax(0,1fr)] lg:overflow-hidden">
+      <Notice text={notice ?? (online ? null : "Reconnexion au serveur…")} />
+      <aside className="flex min-h-0 flex-col items-center gap-[1.5vh] text-center">
+        <p className="neon text-[clamp(1.5rem,2.4vw,3rem)] font-black">Bloume Party</p>
+        <Card className="w-full items-center gap-1 p-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={invite.qr} alt={`QR code pour rejoindre : ${invite.joinUrl}`} className={cn("rounded-lg", view.game ? "w-[18vh] min-w-28" : "w-[32vh] min-w-40")} />
+          <p className="neon text-[clamp(3rem,6vw,7rem)] leading-none font-black tracking-[0.15em]" aria-label="Code du salon">{view.code}</p>
+          <p className="text-[clamp(0.9rem,1.2vw,1.5rem)] break-all text-muted-foreground">{invite.joinUrl}</p>
+        </Card>
+        <MusicPlayer current={view.current} canPlay={invite.owner} send={send} />
+      </aside>
+
+      <section className="flex min-h-0 min-w-0 flex-col gap-[2vh]">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {view.game ? <GameBoard view={view} game={view.game} /> : <Lobby view={view} />}
+        </div>
+        {view.game && <PlayerStrip view={view} />}
+        {view.isHost && <HostBar view={view} send={send} />}
+      </section>
+    </main>
+  );
+}
+
+function Lobby({ view }: { view: RoomView }) {
+  return (
+    <div className="flex flex-col gap-[3vh]">
+      <h1 className="text-[clamp(1.8rem,3vw,3.5rem)] font-black">
+        Joueurs <span className="text-pink">{view.players.length}/{MAX_PLAYERS}</span>
+      </h1>
+      {view.players.length === 0 ? (
+        <p className="text-[clamp(1.2rem,2vw,2.5rem)] text-muted-foreground">Scanne le QR code avec ton téléphone pour entrer !</p>
+      ) : (
+        <ul className="flex flex-wrap gap-3">
+          {view.players.map((p) => <PlayerChip key={p.id} player={p} />)}
+        </ul>
+      )}
+      <h2 className="text-[clamp(1.5rem,2.2vw,2.8rem)] font-black">À suivre</h2>
+      {view.queue.length === 0 ? (
+        <p className="text-[clamp(1.1rem,1.6vw,2rem)] text-muted-foreground">Proposez des titres depuis l’onglet Musique.</p>
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {view.queue.slice(0, 5).map((t) => (
+            <li key={t.id} className="flex items-center gap-4 rounded-xl border bg-card p-3 text-[clamp(1.1rem,1.6vw,2rem)]">
+              <span className="w-14 text-center font-black text-pink">{t.score > 0 ? `+${t.score}` : t.score}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{t.title}</span>
+              <span className="text-muted-foreground">{t.addedByName}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function PlayerChip({ player: p, voted }: { player: PlayerView; voted?: boolean }) {
+  return (
+    <li className={cn("animate-pop flex items-center gap-2 rounded-2xl border-2 bg-card px-4 py-2 text-[clamp(1.2rem,1.8vw,2.2rem)] font-bold", voted && "glow border-pink", !p.connected && "opacity-45")}>
+      <span>{p.avatar}</span>
+      <span>{p.pseudo}</span>
+      {p.isHost && <span aria-label="hôte">👑</span>}
+      {voted && <span aria-label="a voté">✓</span>}
+      {!p.connected && <span aria-label="absent">💤</span>}
+    </li>
+  );
+}
+
+function PlayerStrip({ view }: { view: RoomView }) {
+  return (
+    <ul className="flex flex-wrap justify-center gap-2">
+      {view.players.map((p) => <PlayerChip key={p.id} player={p} voted={view.game?.phase === "question" && view.game.voted.includes(p.id)} />)}
+    </ul>
+  );
+}
+
+function HostBar({ view, send }: { view: RoomView; send: Send }) {
+  const [manage, setManage] = useState(false);
+  const game = view.game;
+  const enough = view.players.filter((p) => p.connected).length >= MIN_PLAYERS_TO_PLAY;
+  return (
+    <div className="flex flex-col gap-2 border-t pt-2">
+      {manage && (
+        <ul className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
+          {view.players.map((p) => (
+            <li key={p.id} className="flex items-center gap-2 rounded-xl border bg-card p-2">
+              <span>{p.avatar} {p.pseudo}</span>
+              <ConfirmButton onConfirm={() => void send("host:kick", { playerId: p.id })}>Expulser</ConfirmButton>
+              {!p.isHost && <ConfirmButton onConfirm={() => void send("host:setHost", { playerId: p.id })}>Nommer hôte</ConfirmButton>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap justify-center gap-2">
+        {(!game || game.phase === "podium") && (
+          <Button disabled={!enough} onClick={() => send("game:start", {})}>
+            {game ? "Rejouer" : "🎲 Lancer « Qui est le plus susceptible »"}
+          </Button>
+        )}
+        {game && game.phase !== "podium" && (
+          <Button variant="outline" onClick={() => send("game:next", {})}>{game.phase === "question" ? "Révéler" : "Continuer"}</Button>
+        )}
+        {game && <ConfirmButton onConfirm={() => void send("game:stop", {})}>{game.phase === "podium" ? "Retour au salon" : "Arrêter le jeu"}</ConfirmButton>}
+        {view.current && <Button variant="outline" onClick={() => send("music:skip", { trackId: view.current!.id })}>⏭ Passer le titre</Button>}
+        <Button variant="outline" aria-expanded={manage} onClick={() => setManage(!manage)}>👥 Joueurs</Button>
+        <ConfirmButton onConfirm={() => void send("host:close", {})}>Fermer le salon</ConfirmButton>
+      </div>
+    </div>
+  );
+}

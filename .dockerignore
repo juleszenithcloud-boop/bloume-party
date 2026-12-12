@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.github
+.claude
+ios
+tests
+*.tsbuildinfo
+.env*

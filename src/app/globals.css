@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #0f0720;
+  --foreground: #f8f5ff;
+  --card: #1b0f36;
+  --muted: #251646;
+  --muted-foreground: #c3b5e3;
+  --primary: #7c3aed;
+  --pink: #ff5cb8;
+  --border: #46307a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: #c81e4a;
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--pink);
+  --color-pink: var(--pink);
+  --animate-pop: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.7) translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  body {
+    min-height: 100dvh;
+    background: radial-gradient(circle at 15% 0%, #3b1573 0%, transparent 50%),
+      radial-gradient(circle at 90% 100%, #5c1148 0%, transparent 45%), var(--background);
+    background-attachment: fixed;
+    color: var(--foreground);
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  }
+  button:not(:disabled) { cursor: pointer; }
+}
+
+.neon {
+  text-shadow: 0 0 12px #a855f7, 0 0 36px #ff5cb8aa;
+}
+.glow {
+  box-shadow: 0 0 24px #a855f766;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
