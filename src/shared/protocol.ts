@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GAME_TYPES, REACTIONS } from "./games";
+import { SOUND_NAMES } from "./sounds";
 import { AVATARS, CODE_ALPHABET, CODE_LENGTH, PSEUDO_MAX } from "./constants";
 
 export const codeSchema = z
@@ -39,7 +40,7 @@ export const messages = {
   "music:skip": z.object({ trackId: id }),
   "music:ended": z.object({ trackId: id }),
   "music:error": z.object({ trackId: id }),
-  "fx:send": z.object({ emoji: z.enum(REACTIONS).optional(), sound: z.enum(["klaxon", "bravo", "trombone", "boum"]).optional() }),
+  "fx:send": z.object({ emoji: z.enum(REACTIONS).optional(), sound: z.enum(SOUND_NAMES).optional() }),
   "game:start": z.object({ type: z.enum(GAME_TYPES), adult: z.boolean() }),
   "game:stop": empty,
   "game:next": empty,

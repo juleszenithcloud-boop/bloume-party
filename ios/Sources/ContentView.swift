@@ -1,7 +1,7 @@
 import SwiftUI
 
-let appBackground = Color(red: 15 / 255, green: 7 / 255, blue: 32 / 255)
-let violet = Color(red: 124 / 255, green: 58 / 255, blue: 237 / 255)
+let appBackground = Color(red: 23 / 255, green: 19 / 255, blue: 15 / 255)
+let violet = Color(red: 200 / 255, green: 64 / 255, blue: 28 / 255)
 
 /// Serveur utilisé tant que le joueur n’en choisit pas un autre.
 let defaultServer = "https://4sr5eug0s9gyniscokeqh4hn.179.61.190.49.sslip.io"

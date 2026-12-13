@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { useCountdown } from "@/lib/client";
-import { playSound } from "./effects";
+import { playSound } from "./sounds";
 import { cn } from "@/lib/utils";
 import { GAMES } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";

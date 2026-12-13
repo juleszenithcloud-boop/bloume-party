@@ -2,14 +2,14 @@
 
 :root {
   color-scheme: dark;
-  --background: #0f0720;
-  --foreground: #f8f5ff;
-  --card: #1b0f36;
-  --muted: #251646;
-  --muted-foreground: #c3b5e3;
-  --primary: #7c3aed;
-  --pink: #ff5cb8;
-  --border: #46307a;
+  --background: #17130f;
+  --foreground: #f6eedf;
+  --card: #262019;
+  --muted: #342b21;
+  --muted-foreground: #c2b49c;
+  --primary: #c8401c;
+  --pink: #ffc533;
+  --border: #5a4c39;
 }
 
 @theme inline {
@@ -46,20 +46,28 @@
   * { border-color: var(--border); }
   body {
     min-height: 100dvh;
-    background: radial-gradient(circle at 15% 0%, #3b1573 0%, transparent 50%),
-      radial-gradient(circle at 90% 100%, #5c1148 0%, transparent 45%), var(--background);
-    background-attachment: fixed;
+    /* Aplat uni avec un grain de points, façon affiche imprimée. */
+    background: radial-gradient(#f6eedf0d 1px, transparent 1.5px) 0 0 / 14px 14px, var(--background);
     color: var(--foreground);
-    font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    font-family: var(--font-party), system-ui, sans-serif;
   }
   button:not(:disabled) { cursor: pointer; }
 }
 
+/* Titres et boutons « autocollant » : ombres franches, sans halo. */
 .neon {
-  text-shadow: 0 0 12px #a855f7, 0 0 36px #ff5cb8aa;
+  text-shadow: 0.07em 0.07em 0 var(--primary);
 }
 .glow {
-  box-shadow: 0 0 24px #a855f766;
+  box-shadow: 5px 5px 0 #000;
+}
+.sticker {
+  border: 2px solid var(--foreground);
+  box-shadow: 4px 4px 0 #000;
+}
+.sticker:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #000;
 }
 
 @media (prefers-reduced-motion: reduce) {

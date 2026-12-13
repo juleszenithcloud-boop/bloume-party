@@ -9,6 +9,7 @@ import { hostKey, identity, request, useRoom } from "@/lib/client";
 import { GameTab } from "./GameTab";
 import { MusicTab } from "./MusicTab";
 import { Reactions } from "./Reactions";
+import { SoundBoard } from "./SoundBoard";
 import { RankingTab } from "./RankingTab";
 
 export function PlayScreen({ code }: { code: string }) {
@@ -66,7 +67,7 @@ export function PlayScreen({ code }: { code: string }) {
       </header>
       {!online && <p className="bg-destructive p-2 text-center font-semibold">Reconnexion…</p>}
       <Reactions send={send} />
-      {view.isHost && !view.game && (
+      {view.isHost && !view.game && tab === "music" && (
         <div className="px-4 pb-3">
           <PairTv onPair={(pairCode) => send("tv:pair", { pairCode })} />
         </div>
@@ -79,6 +80,9 @@ export function PlayScreen({ code }: { code: string }) {
           <TabsContent value="game">
             <GameTab view={view} send={send} />
           </TabsContent>
+          <TabsContent value="sounds">
+            <SoundBoard send={send} />
+          </TabsContent>
           <TabsContent value="ranking">
             <RankingTab view={view} send={send} onLeave={() => {
               void send("player:leave", {}).then((ok) => {
@@ -90,7 +94,7 @@ export function PlayScreen({ code }: { code: string }) {
           </TabsContent>
         </div>
         <TabsList className="fixed inset-x-0 bottom-0 z-40 mx-auto h-20! w-full max-w-md rounded-none border-t bg-card p-2">
-          {[["music", "🎵", "Musique"], ["game", "🎲", "Jeux"], ["ranking", "🏆", "Classement"]].map(([value, icon, label]) => (
+          {[["music", "🎵", "Musique"], ["game", "🎲", "Jeux"], ["sounds", "🔊", "Sons"], ["ranking", "🏆", "Scores"]].map(([value, icon, label]) => (
             <TabsTrigger key={value} value={value!} className="h-full flex-col gap-0 text-base data-[state=active]:bg-primary! data-[state=active]:text-white!">
               <span aria-hidden className="text-xl">{icon}</span>
               {label}

@@ -62,7 +62,7 @@ $env:PUBLIC_URL="192.168.1.20"; npm run dev
 - **Musique** : colle un lien YouTube, vote 👍 ou 👎. La file se trie par score, puis par ancienneté. 3 titres en attente par joueur, pas de doublon. Clique sur « Activer le son » sur la télé (le navigateur bloque la lecture automatique).
 - **9 jeux**, 3 joueurs minimum : Qui est le plus susceptible, Tu préfères, La meilleure réplique, Je n’ai jamais, Quiz, Vrai ou faux, Au plus proche.
 - **La Bombe** et **Tape frénétique** : deux jeux d’action. La dernière manche de chaque jeu compte triple, certaines comptent double, et un des derniers reçoit un gage.
-- **Réactions** : chaque joueur peut envoyer des emojis et des bruitages sur la télé.
+- **Réactions** : chaque joueur peut envoyer des emojis et des bruitages (soundboard de 24 sons) sur la télé.
 - **Mode 18+** : case à cocher avant de lancer ; ajoute des questions entre adultes aux quatre premiers jeux.
 - Jeux à majorité : il faut au moins 2 voix, et les ex æquo comptent tous.
 - Les questions sont dans les fichiers JSON de `src/data`.
