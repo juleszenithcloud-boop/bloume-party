@@ -7,13 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCountdown, type Send } from "@/lib/client";
+import { Drawing } from "@/components/Drawing";
 import { cn } from "@/lib/utils";
 import { ANSWER_MAX, GAMES } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
 
 function Answer({ game, send }: { game: GameView; send: Send }) {
   const [text, setText] = useState("");
-  const answer = (value: string) => send("game:answer", { round: game.round, value });
+  const guessing = game.type === "dessin";
+  const answer = async (value: string) => {
+    await send("game:answer", { round: game.round, value });
+    if (guessing) setText("");
+  };
 
   if (game.myAnswer) {
     return (
@@ -23,7 +28,7 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
       </Card>
     );
   }
-  const writing = game.phase === "question" && (game.type === "punchline" || game.type === "estimation");
+  const writing = game.phase === "question" && (game.type === "punchline" || game.type === "estimation" || guessing);
   if (writing) {
     const number = game.type === "estimation";
     return (
@@ -41,7 +46,7 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
           maxLength={ANSWER_MAX}
           autoComplete="off"
           aria-label="Ta réponse"
-          placeholder={number ? "Ton nombre" : "Ta réplique"}
+          placeholder={number ? "Ton nombre" : guessing ? "C’est quoi ?" : "Ta réplique"}
           className="h-16 text-center text-xl md:text-xl"
         />
         <Button size="lg" type="submit" disabled={!text.trim()}>Envoyer</Button>
@@ -49,7 +54,7 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
     );
   }
   if (game.choices.length === 0) return <p className="text-center text-muted-foreground">Patiente, les autres votent…</p>;
-  const people = game.type === "susceptible";
+  const people = game.type === "susceptible" || game.type === "imposteur";
   return (
     <div className={cn("grid gap-3", people && "grid-cols-2")}>
       {game.choices.map((c) => (
@@ -63,6 +68,71 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
           <span className="max-w-full break-words">{c.label}</span>
         </Button>
       ))}
+    </div>
+  );
+}
+
+/** Le dessinateur trace au doigt ; les traits partent par paquets. */
+function DrawPad({ game, send }: { game: GameView; send: Send }) {
+  const [strokes, setStrokes] = useState<number[][]>(game.strokes);
+  const current = useRef<number[] | null>(null);
+  const queue = useRef<number[][]>([]);
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (queue.current.length) void send("game:draw", { round: game.round, strokes: queue.current.splice(0, 30) });
+    }, 400);
+    return () => clearInterval(timer);
+  }, [game.round, send]);
+
+  const point = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return [e.clientX - box.left, e.clientY - box.top].map((v, i) => Math.round(Math.min(1, Math.max(0, v / (i ? box.height : box.width))) * 1000));
+  };
+  const finish = () => {
+    const stroke = current.current;
+    if (!stroke) return;
+    current.current = null;
+    queue.current.push(stroke);
+    setStrokes((list) => [...list, stroke]);
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-center text-2xl font-black">Dessine : <span className="text-pink">{game.secret}</span></p>
+      <div
+        className="aspect-square w-full touch-none rounded-2xl bg-white select-none"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          current.current = point(e);
+          redraw((n) => n + 1);
+        }}
+        onPointerMove={(e) => {
+          if (!current.current) return;
+          current.current.push(...point(e));
+          // Un trait très long est découpé pour s'afficher au fur et à mesure.
+          if (current.current.length >= 60) {
+            const last = current.current.slice(-2);
+            finish();
+            current.current = last;
+          }
+          redraw((n) => n + 1);
+        }}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+      >
+        <Drawing strokes={current.current ? [...strokes, current.current] : strokes} className="size-full" />
+      </div>
+      <Button
+        variant="outline"
+        onClick={() => {
+          queue.current = [];
+          current.current = null;
+          setStrokes([]);
+          void send("game:draw", { round: game.round, strokes: [], clear: true });
+        }}
+      >
+        Tout effacer
+      </Button>
     </div>
   );
 }
@@ -116,7 +186,8 @@ function Question({ view, game, send }: { view: RoomView; game: GameView; send: 
       <p className="text-center text-xl font-bold">{game.prompt}</p>
       {game.phase === "vote" && <p className="text-center font-semibold text-pink">Vote pour la meilleure !</p>}
       {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink">⚡ Points ×{game.multiplier} !</p>}
-      {game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
+      {game.type === "imposteur" && <p className="rounded-2xl bg-card p-4 text-center text-lg">Ton mot secret : <span className="block text-3xl font-black text-pink">{game.secret}</span></p>}
+      {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
     </div>
   );
 }

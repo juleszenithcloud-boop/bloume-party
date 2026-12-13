@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { useCountdown } from "@/lib/client";
 import { playSound } from "./sounds";
+import { Drawing } from "../Drawing";
 import { cn } from "@/lib/utils";
 import { GAMES } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
@@ -18,14 +19,14 @@ export function GameBoard({ view, game }: { view: RoomView; game: GameView }) {
       </p>
       <h1 className="neon max-w-[24ch] text-[clamp(1.8rem,3.6vw,4.5rem)] leading-tight font-black text-balance">{game.prompt}</h1>
       {game.multiplier > 1 && <p className="animate-pop text-[clamp(1.8rem,3vw,4rem)] font-black text-pink">⚡ Points ×{game.multiplier} !</p>}
-      {open && game.type === "bombe" ? <BombBoard view={view} game={game} /> : open && game.type === "tape" ? <TapBoard game={game} /> : open ? <Waiting key={`${game.round}-${game.phase}`} game={game} total={view.players.length} /> : <Reveal game={game} />}
+      {open && game.type === "bombe" ? <BombBoard view={view} game={game} /> : open && game.type === "tape" ? <TapBoard game={game} /> : open && game.type === "dessin" ? <DrawBoard view={view} game={game} /> : open ? <Waiting key={`${game.round}-${game.phase}`} game={game} total={view.players.length} /> : <Reveal game={game} />}
     </div>
   );
 }
 
 function Waiting({ game, total }: { game: GameView; total: number }) {
   const seconds = useCountdown(game.remainingMs);
-  const shown = game.type !== "susceptible" && game.type !== "jamais" ? game.choices : [];
+  const shown = !["susceptible", "jamais", "imposteur"].includes(game.type) ? game.choices : [];
   return (
     <>
       {shown.length > 0 && (
@@ -39,6 +40,17 @@ function Waiting({ game, total }: { game: GameView; total: number }) {
       <p className="text-[clamp(1.2rem,1.8vw,2.3rem)]">
         {game.phase === "vote" ? "Votez pour la meilleure" : "Répondez sur vos téléphones"} · {game.answered.length}/{total}
       </p>
+    </>
+  );
+}
+
+function DrawBoard({ view, game }: { view: RoomView; game: GameView }) {
+  const seconds = useCountdown(game.remainingMs);
+  const drawer = view.players.find((p) => p.id === game.holder);
+  return (
+    <>
+      <p className="text-[clamp(1.2rem,2vw,2.6rem)] font-bold">{drawer?.avatar} {drawer?.pseudo} dessine · {seconds} s · {game.answered.length} trouvé(s)</p>
+      <Drawing strokes={game.strokes} className="aspect-square h-[55vh] max-w-full rounded-3xl bg-white" />
     </>
   );
 }
@@ -81,7 +93,7 @@ function Reveal({ game }: { game: GameView }) {
   const winners = game.results.filter((r) => r.win).length;
   return (
     <>
-      {game.solution && <p className="animate-pop text-[clamp(2rem,4vw,5rem)] font-black text-pink">Réponse : {game.solution}</p>}
+      {game.solution && <p className="animate-pop text-[clamp(2rem,4vw,5rem)] font-black text-pink">{game.solution}</p>}
       {majority && winners === 0 && <p className="text-[clamp(1.4rem,2.4vw,3rem)] font-bold">Pas de majorité, aucun point !</p>}
       {majority && winners > 1 && <p className="text-[clamp(1.4rem,2.4vw,3rem)] font-bold">Égalité !</p>}
       {game.results.length === 0 && <p className="text-[clamp(1.4rem,2.4vw,3rem)] font-bold">Personne n’a répondu 🙈</p>}
@@ -92,7 +104,7 @@ function Reveal({ game }: { game: GameView }) {
               {r.avatar && <span className="text-[clamp(2.5rem,4vw,5rem)] leading-none">{r.avatar}</span>}
               <span className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-black break-words">{r.label}</span>
               {r.detail && <span className="text-[clamp(1.1rem,1.5vw,1.9rem)] text-muted-foreground">{r.detail}</span>}
-              {!["estimation", "bombe", "tape"].includes(game.type) && <span className="text-xl">{r.voters.join(" ") || "—"}</span>}
+              {!["estimation", "bombe", "tape", "dessin"].includes(game.type) && <span className="text-xl">{r.voters.join(" ") || "—"}</span>}
             </Card>
           </li>
         ))}

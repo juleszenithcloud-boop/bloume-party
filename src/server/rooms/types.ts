@@ -29,6 +29,9 @@ export interface Prompt {
   correct?: number;
   /** Nombre à deviner. */
   target?: number;
+  /** Mot caché (dessin, imposteur) et mot différent donné à l'imposteur. */
+  secret?: string;
+  decoy?: string;
 }
 
 export interface Game {
@@ -49,7 +52,9 @@ export interface Game {
   scores: Map<string, number>;
   /** Points multipliés pendant les manches bonus. */
   multiplier: number;
-  /** Joueur qui tient la bombe. */
+  /** Traits du dessin en cours. */
+  strokes: number[][];
+  /** Joueur qui tient la bombe, qui dessine, ou imposteur. */
   holder: string | null;
   /** Gage du dernier, tiré au podium. */
   gage: { playerId: string; text: string } | null;

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BOMB_MAX_MS, BOMB_MIN_MS, MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
+import { BOMB_MAX_MS, BOMB_MIN_MS, DRAW_DURATION_MS, IMPOSTOR_DURATION_MS, MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
 import { ANSWER_MAX, GAMES, type GameType } from "@/shared/games";
 import gages from "@/data/gages.json";
 import { drawPrompts } from "./prompts";
@@ -18,6 +18,8 @@ const connected = (room: Room) => [...room.players.values()].filter((p) => p.con
 function duration(type: GameType): number {
   if (type === "punchline") return WRITE_DURATION_MS;
   if (type === "tape") return TAP_DURATION_MS;
+  if (type === "dessin") return DRAW_DURATION_MS;
+  if (type === "imposteur") return IMPOSTOR_DURATION_MS;
   // La mèche de la bombe est secrète et aléatoire.
   if (type === "bombe") return BOMB_MIN_MS + Math.random() * (BOMB_MAX_MS - BOMB_MIN_MS);
   return VOTE_DURATION_MS;
@@ -30,6 +32,34 @@ export function passBomb(room: Room): void {
   const game = room.game!;
   const others = connected(room).filter((p) => p.id !== game.holder);
   if (others.length) game.holder = pick(others).id;
+}
+
+/** Désigne le porteur de la manche : bombe, dessinateur ou imposteur. */
+function assignRole(room: Room): void {
+  const game = room.game!;
+  const present = connected(room);
+  if (game.type === "bombe") passBomb(room);
+  if (game.type === "dessin") game.holder = present[(game.round - 1) % present.length]?.id ?? null;
+  if (game.type === "imposteur") game.holder = present.length ? pick(present).id : null;
+}
+
+/** Ignore majuscules, accents, tirets et articles pour comparer une proposition. */
+export const normalize = (value: string) =>
+  value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/^\s*(le|la|les|un|une|des|l['’])\s*/, "").replace(/[^a-z0-9]/g, "");
+
+const MAX_DRAWING = 40_000;
+
+export function draw(room: Room, playerId: string, round: number, strokes: number[][], clear: boolean): void {
+  const game = room.game;
+  if (!game || game.type !== "dessin" || game.phase !== "question" || game.round !== round) throw new RoomError("Trop tard pour dessiner.");
+  if (game.holder !== playerId) throw new RoomError("Ce n’est pas à toi de dessiner.");
+  if (clear) game.strokes = [];
+  let size = game.strokes.reduce((n, s) => n + s.length, 0);
+  for (const stroke of strokes) {
+    size += stroke.length;
+    if (size > MAX_DRAWING) throw new RoomError("Dessin trop long, efface un peu.");
+    game.strokes.push(stroke);
+  }
 }
 
 export function startGame(
@@ -59,15 +89,19 @@ export function startGame(
     scores: new Map(),
     multiplier: 1,
     holder: null,
+    strokes: [],
     gage: null,
   };
-  if (type === "bombe") passBomb(room);
+  assignRole(room);
 }
 
 /** Vérifie une réponse selon le jeu et renvoie sa forme enregistrée. */
 function parseAnswer(room: Room, game: Game, value: string): string {
   const prompt = game.prompts[game.round - 1]!;
   switch (game.type) {
+    case "imposteur":
+      if (!room.players.has(value)) throw new RoomError("Joueur inconnu.");
+      return value;
     case "susceptible":
       if (!room.players.has(value)) throw new RoomError("Joueur inconnu.");
       return value;
@@ -117,6 +151,12 @@ export function answer(room: Room, playerId: string, round: number, value: strin
     return;
   }
   if (game.answers.has(playerId)) throw new RoomError("Tu as déjà répondu.");
+  if (game.type === "dessin") {
+    if (game.holder === playerId) throw new RoomError("C’est toi qui dessines !");
+    if (normalize(value) !== normalize(game.prompts[game.round - 1]!.secret!)) throw new RoomError("Raté, essaie encore !");
+    game.answers.set(playerId, "trouvé");
+    return;
+  }
   game.answers.set(playerId, parseAnswer(room, game, value));
 }
 
@@ -126,7 +166,7 @@ export function everyoneDone(room: Room): boolean {
   if (!game || game.type === "bombe" || game.type === "tape") return false;
   const present = connected(room);
   if (present.length === 0) return false;
-  if (game.phase === "question") return present.every((p) => game.answers.has(p.id));
+  if (game.phase === "question") return present.every((p) => game.answers.has(p.id) || (game.type === "dessin" && p.id === game.holder));
   if (game.phase === "vote") {
     return present.every((p) => game.votes.has(p.id) || !game.entries.some((e) => e.authorId !== p.id));
   }
@@ -161,6 +201,23 @@ function score(game: Game, players: string[]): void {
   const whoChose = (values: string[]) => [...game.answers].filter(([, v]) => values.includes(v)).map(([id]) => id);
 
   switch (game.type) {
+    case "dessin": {
+      const found = [...game.answers.keys()];
+      game.winners = found;
+      found.forEach((id, i) => give(id, i === 0 ? 2 : 1));
+      if (found.length && game.holder) give(game.holder, 2);
+      break;
+    }
+    case "imposteur": {
+      const impostor = game.holder;
+      if (!impostor || !players.includes(impostor)) break;
+      game.winners = [impostor];
+      // Démasqué seulement s'il est seul en tête des votes.
+      const top = majority(game.answers);
+      if (top.length === 1 && top[0] === impostor) players.filter((id) => id !== impostor).forEach((id) => give(id));
+      else give(impostor, 3);
+      break;
+    }
     case "bombe":
       game.winners = game.holder ? [game.holder] : [];
       for (const id of players) if (id !== game.holder) give(id);
@@ -244,10 +301,11 @@ export function nextRound(room: Room, now: number): void {
   game.votes = new Map();
   game.winners = [];
   game.gains = new Map();
+  game.strokes = [];
   game.deadline = now + duration(game.type);
   // Dernière manche : points triplés. Entre-temps, une manche sur cinq compte double.
   game.multiplier = game.round === game.totalRounds ? 3 : Math.random() < 0.2 ? 2 : 1;
-  if (game.type === "bombe") passBomb(room);
+  assignRole(room);
 }
 
 /** Un des derniers au classement écope d'un gage. */
@@ -274,7 +332,9 @@ export function tick(room: Room, now: number): boolean {
       passBomb(room);
       return true;
     }
-    if (now < game.deadline && !everyoneDone(room)) return false;
+    // Le dessinateur ou l'imposteur est parti : la manche s'arrête.
+    const left = (game.type === "dessin" || game.type === "imposteur") && !room.players.has(game.holder ?? "");
+    if (!left && now < game.deadline && !everyoneDone(room)) return false;
     advance(room, now);
   }
   return true;
@@ -285,7 +345,7 @@ export function forgetPlayer(game: Game, playerId: string): void {
   game.scores.delete(playerId);
   game.gains.delete(playerId);
   game.answers.delete(playerId);
-  if (game.type === "susceptible" && game.phase === "question") {
+  if ((game.type === "susceptible" || game.type === "imposteur") && game.phase === "question") {
     for (const [voter, target] of game.answers) if (target === playerId) game.answers.delete(voter);
   }
   const gone = new Set(game.entries.filter((e) => e.authorId === playerId).map((e) => e.id));

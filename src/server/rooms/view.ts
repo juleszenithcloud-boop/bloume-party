@@ -24,8 +24,8 @@ function choices(room: Room, game: Game, me: string | null): Choice[] {
   if (game.phase === "vote") {
     return game.entries.filter((e) => e.authorId !== me).map((e) => ({ id: e.id, label: e.text }));
   }
-  if (game.type === "susceptible") {
-    return [...room.players.values()].map((p) => ({ id: p.id, label: p.pseudo, avatar: p.avatar }));
+  if (game.type === "susceptible" || game.type === "imposteur") {
+    return [...room.players.values()].filter((p) => game.type !== "imposteur" || p.id !== me).map((p) => ({ id: p.id, label: p.pseudo, avatar: p.avatar }));
   }
   return (game.prompts[game.round - 1]?.options ?? []).map((label, i) => ({ id: String(i), label }));
 }
@@ -46,12 +46,15 @@ function results(room: Room, game: Game): Result[] {
   const byVoters = (a: Result, b: Result) => b.voters.length - a.voters.length;
 
   switch (game.type) {
+    case "dessin":
+      return [...game.answers.keys()].map((id, i) => result(id, name(id), [], { avatar: avatar(id), detail: i === 0 ? "Le plus rapide !" : "Trouvé" }));
     case "bombe":
       return game.winners.map((id) => result(id, name(id), [], { avatar: avatar(id), detail: "💥 BOUM !" }));
     case "tape":
       return [...game.answers]
         .sort(([, a], [, b]) => Number(b) - Number(a))
         .map(([id, taps]) => result(id, name(id), [], { avatar: avatar(id), detail: taps }));
+    case "imposteur":
     case "susceptible":
       return [...countValues(game.answers.values()).keys()]
         .map((id) => result(id, name(id), chose(game.answers, id), { avatar: avatar(id) }))
@@ -67,6 +70,25 @@ function results(room: Room, game: Game): Result[] {
     default:
       return (prompt.options ?? []).map((label, i) => result(String(i), label, chose(game.answers, String(i))));
   }
+}
+
+/** Le mot que ce joueur a le droit de voir. */
+function secretFor(game: Game, me: string | null): string | null {
+  const prompt = game.prompts[game.round - 1]!;
+  if (!me || game.phase !== "question") return null;
+  if (game.type === "dessin") return me === game.holder ? prompt.secret! : null;
+  if (game.type === "imposteur") return (me === game.holder ? prompt.decoy : prompt.secret) ?? null;
+  return null;
+}
+
+function solution(room: Room, game: Game): string | null {
+  const prompt = game.prompts[game.round - 1]!;
+  if (game.type === "dessin") return `C’était « ${prompt.secret} »`;
+  if (game.type === "imposteur") {
+    const impostor = room.players.get(game.holder ?? "");
+    return `L’imposteur : ${impostor?.pseudo ?? "parti"} (« ${prompt.decoy} » au lieu de « ${prompt.secret} »)`;
+  }
+  return prompt.target === undefined ? null : `Réponse : ${prompt.target}`;
 }
 
 function gageView(room: Room, gage: { playerId: string; text: string }) {
@@ -91,13 +113,16 @@ function gameView(room: Room, me: string | null, now: number): GameView | null {
     // La mèche de la bombe ne doit pas être connue des clients.
     remainingMs: game.type === "bombe" && !revealed ? 0 : Math.max(0, game.deadline - now),
     multiplier: game.multiplier,
-    holder: game.holder,
+    // L'imposteur reste secret jusqu'à la révélation.
+    holder: game.type === "imposteur" && !revealed ? null : game.holder,
+    secret: secretFor(game, me),
+    strokes: game.strokes,
     gage: game.phase === "podium" && game.gage ? gageView(room, game.gage) : null,
     answered: [...given.keys()],
     myAnswer: (me && given.get(me)) || null,
     choices: revealed ? [] : choices(room, game, me),
     results: revealed || game.type === "tape" ? results(room, game) : [],
-    solution: revealed && prompt.target !== undefined ? String(prompt.target) : null,
+    solution: revealed ? solution(room, game) : null,
     myGain: (revealed && me && game.gains.get(me)) || 0,
     scores: players
       .map((p) => ({ playerId: p.id, pseudo: p.pseudo, avatar: p.avatar, points: game.scores.get(p.id) ?? 0 }))

@@ -1,4 +1,6 @@
 import bombe from "@/data/bombe.json";
+import dessin from "@/data/dessin.json";
+import imposteur from "@/data/imposteur.json";
 import estimation from "@/data/estimation.json";
 import jamais from "@/data/jamais.json";
 import prefer from "@/data/prefer.json";
@@ -23,6 +25,10 @@ export function promptsFor(type: GameType, adult: boolean): Prompt[] {
       return mix(prefer).map((options) => ({ text: "Tu préfères…", options }));
     case "jamais":
       return mix(jamais).map((q) => ({ text: `Je n’ai jamais ${q.replace(/^…\s*/, "")}`, options: ["🙋 J’ai déjà", "😇 Jamais"] }));
+    case "dessin":
+      return dessin.map((secret) => ({ text: "Devinez le dessin !", secret }));
+    case "imposteur":
+      return (imposteur as [string, string][]).map(([secret, decoy]) => ({ text: "Chacun dit un mot sur le sien… puis votez contre l’imposteur.", secret, decoy }));
     case "bombe":
       return bombe.map(text);
     case "tape":

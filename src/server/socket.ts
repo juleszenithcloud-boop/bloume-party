@@ -274,6 +274,11 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
       else game.advance(room, now);
       broadcast(room);
     },
+    "game:draw": (socket, { round, strokes, clear }) => {
+      const { room, player } = asPlayer(socket);
+      game.draw(room, player.id, round, strokes, !!clear);
+      broadcast(room);
+    },
     "game:answer": (socket, { round, value }) => {
       const { room, player } = asPlayer(socket);
       const now = Date.now();

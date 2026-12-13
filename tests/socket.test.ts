@@ -36,6 +36,38 @@ function client() {
 const wait = () => new Promise((r) => setTimeout(r, 60));
 
 describe("serveur temps réel", () => {
+  it("dessin et imposteur : les secrets ne fuient pas", async () => {
+    const tv = client();
+    const { code, hostKey } = await tv.send("room:create");
+    await tv.send("tv:watch", { code, hostKey });
+    const phones = [client(), client(), client()] as const;
+    for (const [i, p] of phones.entries()) await p.send("player:join", { code, pseudo: `D${i}`, avatar: "🦊" });
+    await tv.send("game:start", { type: "dessin", adult: false });
+    await wait();
+    const drawer = phones.find((p) => p.state.view!.me === p.state.view!.game!.holder)!;
+    const [first, second] = phones.filter((p) => p !== drawer);
+    const word = drawer.state.view!.game!.secret!;
+    expect(first!.state.view!.game!.secret).toBeNull();
+    expect(tv.state.view!.game!.secret).toBeNull();
+    expect(await first!.send("game:draw", { round: 1, strokes: [[1, 2]] })).toMatchObject({ ok: false });
+    expect(await drawer.send("game:draw", { round: 1, strokes: [[1, 2, 3, 4]] })).toMatchObject({ ok: true });
+    expect(await first!.send("game:answer", { round: 1, value: "zzz" })).toMatchObject({ ok: false, error: "Raté, essaie encore !" });
+    await first!.send("game:answer", { round: 1, value: word.toUpperCase() });
+    await second!.send("game:answer", { round: 1, value: word });
+    await wait();
+    expect(tv.state.view!.game).toMatchObject({ phase: "reveal", strokes: [[1, 2, 3, 4]] });
+    await tv.send("game:stop");
+
+    await tv.send("game:start", { type: "imposteur", adult: false });
+    await wait();
+    expect(tv.state.view!.game!.holder).toBeNull();
+    const words = phones.map((p) => p.state.view!.game!.secret);
+    expect(new Set(words).size).toBe(2);
+    await tv.send("game:next");
+    await wait();
+    expect(tv.state.view!.game!.solution).toContain("imposteur");
+  });
+
   it("code télé : la télé reçoit le salon, seul l'hôte peut la relier", async () => {
     const tv = client();
     let paired: { code: string; hostKey: string } | undefined;

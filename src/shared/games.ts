@@ -1,6 +1,6 @@
 import type { SoundName } from "./sounds";
 
-export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape"] as const;
+export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur"] as const;
 export type GameType = (typeof GAME_TYPES)[number];
 
 export const ANSWER_MAX = 80;
@@ -8,6 +8,8 @@ export const REACTIONS = ["😂", "🔥", "❤️", "😱", "💩", "🍑", "�
 export type Fx = { emoji?: string; sound?: SoundName; from: string };
 
 export const GAMES: Record<GameType, { icon: string; name: string; rule: string; rounds: number; adult: boolean }> = {
+  dessin: { icon: "🎨", name: "Dessine et devine", rule: "Un joueur dessine, les autres devinent. 2 points au plus rapide.", rounds: 6, adult: false },
+  imposteur: { icon: "🕵️", name: "L’Imposteur", rule: "Un joueur a un autre mot. Démasquez-le !", rounds: 5, adult: false },
   susceptible: { icon: "👉", name: "Qui est le plus susceptible…", rule: "Vote secret. 1 point si tu votes comme la majorité.", rounds: 10, adult: true },
   prefer: { icon: "⚖️", name: "Tu préfères ?", rule: "Choisis ton camp. 1 point si tu es dans la majorité.", rounds: 10, adult: true },
   punchline: { icon: "✍️", name: "La meilleure réplique", rule: "Écris une réponse, puis vote. 1 point par voix reçue.", rounds: 5, adult: true },

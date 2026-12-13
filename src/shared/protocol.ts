@@ -44,6 +44,12 @@ export const messages = {
   "game:start": z.object({ type: z.enum(GAME_TYPES), adult: z.boolean() }),
   "game:stop": empty,
   "game:next": empty,
+  "game:draw": z.object({
+    round: z.number().int(),
+    clear: z.boolean().optional(),
+    // Traits : suites x, y entre 0 et 1000.
+    strokes: z.array(z.array(z.number().int().min(0).max(1000)).min(2).max(200)).max(30),
+  }),
   "game:answer": z.object({ round: z.number().int(), value: z.string().min(1).max(200) }),
 } as const;
 
