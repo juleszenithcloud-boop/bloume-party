@@ -8,6 +8,7 @@ export const VOTE_DURATION_MS = 30_000;
 export const WRITE_DURATION_MS = 60_000;
 export const DRAW_DURATION_MS = 80_000;
 export const IMPOSTOR_DURATION_MS = 120_000;
+export const MIN_PLAYERS_FOR_TEAMS = 4;
 export const TAP_DURATION_MS = 10_000;
 export const TAPS_PER_SECOND_MAX = 15;
 export const BOMB_MIN_MS = 15_000;

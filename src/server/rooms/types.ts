@@ -56,6 +56,8 @@ export interface Game {
   multiplier: number;
   /** Traits du dessin en cours. */
   strokes: number[][];
+  /** Mode duel : équipe (0 ou 1) de chaque joueur. */
+  teams: Map<string, 0 | 1> | null;
   /** Réflexe : instant du feu vert, et s’il est passé. */
   goAt: number;
   go: boolean;

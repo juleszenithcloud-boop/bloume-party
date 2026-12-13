@@ -257,9 +257,9 @@ export function attachSockets(io: Server, store: RoomStore, port: number, getVid
       if (!effects.allow(player.id)) throw new RoomError("Doucement avec les effets !");
       io.to(channel(room.code)).emit("fx", { emoji, sound, from: player.pseudo });
     },
-    "game:start": (socket, { type, adult }) => {
+    "game:start": (socket, { type, adult, teams }) => {
       const room = asHost(socket);
-      game.startGame(room, type, adult, Date.now());
+      game.startGame(room, type, adult, Date.now(), undefined, teams);
       broadcast(room);
     },
     "game:stop": (socket) => {

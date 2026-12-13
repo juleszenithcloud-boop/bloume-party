@@ -7,6 +7,10 @@ import { MemoryRoomStore } from "@/server/rooms/store";
 import { attachSockets } from "@/server/socket";
 import type { RoomView } from "@/shared/types";
 
+// Chaque client de test a sa propre adresse, pour ne pas épuiser la limite de créations de salons.
+process.env.TRUST_PROXY = "1";
+let addresses = 0;
+
 const server = createServer();
 const ioServer = new Server(server);
 const stop = attachSockets(ioServer, new MemoryRoomStore(), 3000, async (videoId) => ({ videoId, title: videoId, thumbnail: "" }));
@@ -24,7 +28,7 @@ afterAll(async () => {
 });
 
 function client() {
-  const socket = io(url, { transports: ["websocket"], forceNew: true });
+  const socket = io(url, { transports: ["websocket"], forceNew: true, extraHeaders: { "x-forwarded-for": `10.0.0.${++addresses}` } });
   const state: { view?: RoomView; events: string[] } = { events: [] };
   socket.on("state", (v) => (state.view = v));
   socket.on("kicked", () => state.events.push("kicked"));
@@ -36,6 +40,24 @@ function client() {
 const wait = () => new Promise((r) => setTimeout(r, 60));
 
 describe("serveur temps réel", () => {
+  it("longueur d’onde en duel : cible secrète, points d’équipe", async () => {
+    const tv = client();
+    const { code, hostKey } = await tv.send("room:create");
+    await tv.send("tv:watch", { code, hostKey });
+    const phones = [client(), client(), client(), client()];
+    for (const [i, p] of phones.entries()) await p.send("player:join", { code, pseudo: `O${i}`, avatar: "🦊" });
+    expect(await tv.send("game:start", { type: "onde", adult: false, teams: true })).toMatchObject({ ok: true });
+    await wait();
+    const clue = phones.find((p) => p.state.view!.game!.secret !== null)!;
+    const target = clue.state.view!.game!.secret!;
+    expect(tv.state.view!.game!.secret).toBeNull();
+    const others = phones.filter((p) => p !== clue);
+    for (const p of others) expect(await p.send("game:answer", { round: 1, value: target })).toMatchObject({ ok: true });
+    await wait();
+    expect(tv.state.view!.game).toMatchObject({ phase: "reveal", teams: [3, 3] });
+    expect(others.map((p) => p.state.view!.game!.myTeam).every((t) => t === 0 || t === 1)).toBe(true);
+  });
+
   it("blind test : la vidéo n’est envoyée qu’à la télé", async () => {
     const tv = client();
     const { code, hostKey } = await tv.send("room:create");

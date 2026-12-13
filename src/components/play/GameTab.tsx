@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useCountdown, type Send } from "@/lib/client";
 import { Drawing } from "@/components/Drawing";
+import { Teams, TEAMS } from "@/components/Teams";
 import { cn } from "@/lib/utils";
 import { ANSWER_MAX, GAMES, isGuessing } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
@@ -152,6 +153,24 @@ function Reflex({ game, send }: { game: GameView; send: Send }) {
   );
 }
 
+/** Même longueur d'onde : on place un curseur entre les deux extrêmes. */
+function Dial({ game, send }: { game: GameView; send: Send }) {
+  const [value, setValue] = useState(50);
+  const [low = "", high = ""] = game.prompt.split(" ↔ ");
+  if (game.secret) {
+    return <p className="rounded-2xl bg-card p-4 text-center text-lg">La cible est à <span className="block text-5xl font-black text-pink">{game.secret} %</span>Donne un indice à voix haute !</p>;
+  }
+  if (game.myAnswer) return <p className="text-center text-2xl font-black">Placé à {game.myAnswer} %</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-center text-4xl font-black">{value} %</p>
+      <input type="range" min={0} max={100} value={value} onChange={(e) => setValue(Number(e.target.value))} aria-label="Ta position" className="h-11 w-full accent-pink" />
+      <div className="flex justify-between gap-3 text-sm font-semibold text-muted-foreground"><span>{low}</span><span className="text-right">{high}</span></div>
+      <Button size="lg" onClick={() => send("game:answer", { round: game.round, value: String(value) })}>Valider</Button>
+    </div>
+  );
+}
+
 /** La bombe : seul celui qui la tient peut la passer. */
 function Bomb({ view, game, send }: { view: RoomView; game: GameView; send: Send }) {
   const holder = view.players.find((p) => p.id === game.holder);
@@ -202,7 +221,7 @@ function Question({ view, game, send }: { view: RoomView; game: GameView; send: 
       {game.phase === "vote" && <p className="text-center font-semibold text-pink">Vote pour la meilleure !</p>}
       {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
       {game.type === "imposteur" && <p className="rounded-2xl bg-card p-4 text-center text-lg">Ton mot secret : <span className="block text-3xl font-black text-pink">{game.secret}</span></p>}
-      {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "reflexe" ? <Reflex game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
+      {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "onde" ? <Dial game={game} send={send} /> : game.type === "reflexe" ? <Reflex game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
     </div>
   );
 }
@@ -246,11 +265,13 @@ export function GameTab({ view, send }: { view: RoomView; send: Send }) {
   const open = game.phase === "question" || game.phase === "vote";
   return (
     <div className="flex flex-col gap-4">
+      {game.myTeam !== null && <p className="text-center font-bold"><E>{TEAMS[game.myTeam][0]}</E> Tu es dans l’{TEAMS[game.myTeam][1].toLowerCase()}</p>}
+      <Teams game={game} className="flex-wrap text-sm" />
       {open ? <Question key={`${game.round}-${game.phase}`} view={view} game={game} send={send} /> : <Outcome view={view} game={game} />}
       {view.isHost && (
         <div className="mt-4 flex flex-col gap-2 border-t pt-4">
           {game.phase === "podium" ? (
-            <Button size="lg" onClick={() => send("game:start", { type: game.type, adult: game.adult })}>Rejouer</Button>
+            <Button size="lg" onClick={() => send("game:start", { type: game.type, adult: game.adult, teams: !!game.teams })}>Rejouer</Button>
           ) : (
             <Button variant="outline" onClick={() => send("game:next", {})}>{open ? "Terminer maintenant" : "Continuer"}</Button>
           )}

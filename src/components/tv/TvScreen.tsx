@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { MAX_PLAYERS } from "@/shared/constants";
 import type { PlayerView, RoomView } from "@/shared/types";
 import { useEffects } from "./effects";
+import { Teams, TEAMS } from "@/components/Teams";
 import { GameBoard } from "./GameBoard";
 import { MusicPlayer } from "./MusicPlayer";
 
@@ -52,6 +53,7 @@ export function TvScreen({ code, display, autoSound }: { code: string; display?:
         <div className="min-h-0 flex-1 overflow-y-auto">
           {view.game ? <GameBoard view={view} game={view.game} canPlay={invite.owner} /> : <Lobby view={display ? { ...view, isHost: false } : view} send={send} />}
         </div>
+        {view.game && <Teams game={view.game} className="text-[clamp(1rem,1.5vw,2rem)]" />}
         {view.game && <PlayerStrip view={view} />}
         {view.isHost && !display && <HostBar view={view} send={send} />}
       </section>
@@ -96,11 +98,12 @@ function Lobby({ view, send }: { view: RoomView; send: Send }) {
   );
 }
 
-function PlayerChip({ player: p, voted }: { player: PlayerView; voted?: boolean }) {
+function PlayerChip({ player: p, voted, team }: { player: PlayerView; voted?: boolean; team?: 0 | 1 }) {
   return (
     <li className={cn("animate-pop flex items-center gap-2 rounded-2xl border-2 bg-card px-4 py-2 text-[clamp(1.2rem,1.8vw,2.2rem)] font-bold", voted && "border-pink", !p.connected && "opacity-45")}>
       <span><E>{p.avatar}</E></span>
       <span>{p.pseudo}</span>
+      {team !== undefined && <span><E>{TEAMS[team][0]}</E></span>}
       {p.isHost && <span aria-label="hôte"><E>👑</E></span>}
       {voted && <span aria-label="a répondu"><E>✓</E></span>}
       {!p.connected && <span aria-label="absent"><E>💤</E></span>}
@@ -111,7 +114,7 @@ function PlayerChip({ player: p, voted }: { player: PlayerView; voted?: boolean 
 function PlayerStrip({ view }: { view: RoomView }) {
   return (
     <ul className="flex flex-wrap justify-center gap-2">
-      {view.players.map((p) => <PlayerChip key={p.id} player={p} voted={(view.game?.phase === "question" || view.game?.phase === "vote") && view.game.answered.includes(p.id)} />)}
+      {view.players.map((p) => <PlayerChip key={p.id} team={view.game?.teamOf[p.id]} player={p} voted={(view.game?.phase === "question" || view.game?.phase === "vote") && view.game.answered.includes(p.id)} />)}
     </ul>
   );
 }
@@ -133,7 +136,7 @@ function HostBar({ view, send }: { view: RoomView; send: Send }) {
         </ul>
       )}
       <div className="flex flex-wrap justify-center gap-2">
-        {game?.phase === "podium" && <Button onClick={() => send("game:start", { type: game.type, adult: game.adult })}>Rejouer</Button>}
+        {game?.phase === "podium" && <Button onClick={() => send("game:start", { type: game.type, adult: game.adult, teams: !!game.teams })}>Rejouer</Button>}
         {game && game.phase !== "podium" && (
           <Button variant="outline" onClick={() => send("game:next", {})}>{game.phase === "reveal" ? "Continuer" : "Terminer"}</Button>
         )}

@@ -7,6 +7,7 @@ import intrus from "@/data/intrus.json";
 import imposteur from "@/data/imposteur.json";
 import estimation from "@/data/estimation.json";
 import jamais from "@/data/jamais.json";
+import onde from "@/data/onde.json";
 import prefer from "@/data/prefer.json";
 import punchline from "@/data/punchline.json";
 import susceptible from "@/data/questions.json";
@@ -49,6 +50,8 @@ export function promptsFor(type: GameType, adult: boolean): Prompt[] {
         return { text: "Quelle est cette chanson ?", options, correct: options.indexOf(title), clip: { videoId, start } };
       });
     }
+    case "onde":
+      return (onde as [string, string][]).map((ends) => ({ text: `${ends[0]} ↔ ${ends[1]}`, options: ends, target: Math.floor(Math.random() * 101) }));
     case "emoji":
       return (emoji as [string, string][]).map(([clue, secret]) => ({ text: clue, secret }));
     case "anagramme":

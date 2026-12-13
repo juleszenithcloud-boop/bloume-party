@@ -53,6 +53,10 @@ export interface GameView {
   secret: string | null;
   strokes: number[][];
   go: boolean;
+  /** Mode duel : scores des deux équipes. */
+  teams: number[] | null;
+  myTeam: 0 | 1 | null;
+  teamOf: Record<string, 0 | 1>;
   clip: { videoId: string; start: number } | null;
   myGain: number;
   multiplier: number;

@@ -41,7 +41,7 @@ export const messages = {
   "music:ended": z.object({ trackId: id }),
   "music:error": z.object({ trackId: id }),
   "fx:send": z.object({ emoji: z.enum(REACTIONS).optional(), sound: z.enum(SOUND_NAMES).optional() }),
-  "game:start": z.object({ type: z.enum(GAME_TYPES), adult: z.boolean() }),
+  "game:start": z.object({ type: z.enum(GAME_TYPES), adult: z.boolean(), teams: z.boolean().optional() }),
   "game:stop": empty,
   "game:next": empty,
   "game:draw": z.object({

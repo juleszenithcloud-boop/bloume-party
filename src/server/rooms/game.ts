@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BOMB_MAX_MS, BOMB_MIN_MS, DRAW_DURATION_MS, IMPOSTOR_DURATION_MS, MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
+import { BOMB_MAX_MS, BOMB_MIN_MS, DRAW_DURATION_MS, IMPOSTOR_DURATION_MS, MIN_PLAYERS_FOR_TEAMS, MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
 import { ANSWER_MAX, GAMES, isGuessing, type GameType } from "@/shared/games";
 import gages from "@/data/gages.json";
 import { drawPrompts } from "./prompts";
@@ -19,6 +19,7 @@ function duration(type: GameType): number {
   if (type === "punchline") return WRITE_DURATION_MS;
   if (type === "tape") return TAP_DURATION_MS;
   if (type === "dessin") return DRAW_DURATION_MS;
+  if (type === "onde") return 60_000;
   if (type === "blindtest") return 30_000;
   if (type === "emoji" || type === "anagramme") return 45_000;
   // Attente secrète avant le feu vert, puis 3 secondes pour taper.
@@ -45,7 +46,7 @@ function assignRole(room: Room): void {
   game.goAt = game.deadline - 3000;
   const present = connected(room);
   if (game.type === "bombe") passBomb(room);
-  if (game.type === "dessin") game.holder = present[(game.round - 1) % present.length]?.id ?? null;
+  if (game.type === "dessin" || game.type === "onde") game.holder = present[(game.round - 1) % present.length]?.id ?? null;
   if (game.type === "imposteur") game.holder = present.length ? pick(present).id : null;
 }
 
@@ -74,12 +75,18 @@ export function startGame(
   adult: boolean,
   now: number,
   prompts: Prompt[] = drawPrompts(type, adult && GAMES[type].adult, GAMES[type].rounds, shuffle),
+  teams = false,
 ): void {
   if (room.game && room.game.phase !== "podium") throw new RoomError("Une partie est déjà en cours.");
   if (connected(room).length < MIN_PLAYERS_TO_PLAY) {
     throw new RoomError(`Il faut au moins ${MIN_PLAYERS_TO_PLAY} joueurs connectés.`);
   }
+  if (teams && connected(room).length < MIN_PLAYERS_FOR_TEAMS) {
+    throw new RoomError(`Il faut au moins ${MIN_PLAYERS_FOR_TEAMS} joueurs pour un duel.`);
+  }
   room.game = {
+    // Équipes tirées au sort, de tailles égales à un joueur près.
+    teams: teams ? new Map(shuffle(connected(room)).map((p, i) => [p.id, (i % 2) as 0 | 1])) : null,
     type,
     adult: adult && GAMES[type].adult,
     phase: "question",
@@ -104,7 +111,7 @@ export function startGame(
 }
 
 /** Vérifie une réponse selon le jeu et renvoie sa forme enregistrée. */
-function parseAnswer(room: Room, game: Game, value: string): string {
+function parseAnswer(room: Room, game: Game, value: string, playerId: string): string {
   const prompt = game.prompts[game.round - 1]!;
   switch (game.type) {
     case "imposteur":
@@ -113,6 +120,12 @@ function parseAnswer(room: Room, game: Game, value: string): string {
     case "susceptible":
       if (!room.players.has(value)) throw new RoomError("Joueur inconnu.");
       return value;
+    case "onde": {
+      if (game.holder === playerId) throw new RoomError("Toi, tu donnes l’indice !");
+      const position = Number(value);
+      if (!Number.isInteger(position) || position < 0 || position > 100) throw new RoomError("Réponse invalide.");
+      return String(position);
+    }
     case "estimation": {
       const text = value.replace(/\s/g, "").replace(",", ".");
       if (!/^-?\d{1,12}(\.\d+)?$/.test(text)) throw new RoomError("Entre un nombre.");
@@ -170,7 +183,7 @@ export function answer(room: Room, playerId: string, round: number, value: strin
     game.answers.set(playerId, "trouvé");
     return;
   }
-  game.answers.set(playerId, parseAnswer(room, game, value));
+  game.answers.set(playerId, parseAnswer(room, game, value, playerId));
 }
 
 /** Vrai quand plus aucun joueur connecté n'a à répondre : les absents ne bloquent pas. */
@@ -179,7 +192,7 @@ export function everyoneDone(room: Room): boolean {
   if (!game || game.type === "bombe" || game.type === "tape") return false;
   const present = connected(room);
   if (present.length === 0) return false;
-  if (game.phase === "question") return present.every((p) => game.answers.has(p.id) || (game.type === "dessin" && p.id === game.holder));
+  if (game.phase === "question") return present.every((p) => game.answers.has(p.id) || ((game.type === "dessin" || game.type === "onde") && p.id === game.holder));
   if (game.phase === "vote") {
     return present.every((p) => game.votes.has(p.id) || !game.entries.some((e) => e.authorId !== p.id));
   }
@@ -214,6 +227,22 @@ function score(game: Game, players: string[]): void {
   const whoChose = (values: string[]) => [...game.answers].filter(([, v]) => values.includes(v)).map(([id]) => id);
 
   switch (game.type) {
+    case "onde": {
+      const points = (v: string) => {
+        const gap = Math.abs(Number(v) - prompt.target!);
+        return gap <= 5 ? 3 : gap <= 12 ? 2 : gap <= 22 ? 1 : 0;
+      };
+      let best = 0;
+      for (const [id, v] of game.answers) {
+        const won = points(v);
+        best = Math.max(best, won);
+        if (won) give(id, won);
+        if (won) game.winners.push(id);
+      }
+      // Celui qui a donné l'indice marque autant que le meilleur.
+      if (best && game.holder && players.includes(game.holder)) give(game.holder, best);
+      break;
+    }
     case "emoji":
     case "anagramme":
       game.winners = [...game.answers.keys()];
@@ -364,7 +393,7 @@ export function tick(room: Room, now: number): boolean {
       return true;
     }
     // Le dessinateur ou l'imposteur est parti : la manche s'arrête.
-    const left = (game.type === "dessin" || game.type === "imposteur") && !room.players.has(game.holder ?? "");
+    const left = (game.type === "dessin" || game.type === "imposteur" || game.type === "onde") && !room.players.has(game.holder ?? "");
     if (game.type === "reflexe" && !game.go && now >= game.goAt && now < game.deadline) {
       game.go = true;
       return true;

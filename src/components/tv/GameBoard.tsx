@@ -107,7 +107,7 @@ function Reveal({ game }: { game: GameView }) {
               {r.avatar && <span className="text-[clamp(2.5rem,4vw,5rem)] leading-none"><E>{r.avatar}</E></span>}
               <span className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-black break-words"><E>{r.label}</E></span>
               {r.detail && <span className="text-[clamp(1.1rem,1.5vw,1.9rem)] text-muted-foreground">{r.detail}</span>}
-              {!["estimation", "bombe", "tape", "dessin", "emoji", "anagramme", "reflexe"].includes(game.type) && <span className="text-xl"><E>{r.voters.join(" ") || "—"}</E></span>}
+              {!["onde", "estimation", "bombe", "tape", "dessin", "emoji", "anagramme", "reflexe"].includes(game.type) && <span className="text-xl"><E>{r.voters.join(" ") || "—"}</E></span>}
             </Card>
           </li>
         ))}
