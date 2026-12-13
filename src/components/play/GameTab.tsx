@@ -11,7 +11,7 @@ import { useCountdown, type Send } from "@/lib/client";
 import { Drawing } from "@/components/Drawing";
 import { Teams, TEAMS } from "@/components/Teams";
 import { cn } from "@/lib/utils";
-import { ANSWER_MAX, GAMES, isGuessing } from "@/shared/games";
+import { ANSWER_MAX, BAC_CATEGORIES, GAMES, isGuessing } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
 
 function Answer({ game, send }: { game: GameView; send: Send }) {
@@ -30,7 +30,7 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
       </Card>
     );
   }
-  const writing = game.phase === "question" && (game.type === "punchline" || game.type === "estimation" || guessing);
+  const writing = game.phase === "question" && (game.type === "punchline" || game.type === "menteur" || game.type === "estimation" || guessing);
   if (writing) {
     const number = game.type === "estimation";
     return (
@@ -48,7 +48,7 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
           maxLength={ANSWER_MAX}
           autoComplete="off"
           aria-label="Ta réponse"
-          placeholder={number ? "Ton nombre" : guessing ? "C’est quoi ?" : "Ta réplique"}
+          placeholder={number ? "Ton nombre" : guessing ? "C’est quoi ?" : game.type === "menteur" ? "Ton mensonge" : "Ta réplique"}
           className="h-16 text-center text-xl md:text-xl"
         />
         <Button size="lg" type="submit" disabled={!text.trim()}>Envoyer</Button>
@@ -171,6 +171,35 @@ function Dial({ game, send }: { game: GameView; send: Send }) {
   );
 }
 
+/** Petit Bac : quatre mots, envoyés d'office à la fin du temps. */
+function Bac({ game, send }: { game: GameView; send: Send }) {
+  const [words, setWords] = useState(() => BAC_CATEGORIES.map(() => ""));
+  const seconds = useCountdown(game.remainingMs);
+  const sent = useRef(false);
+  const submit = () => {
+    if (sent.current) return;
+    sent.current = true;
+    void send("game:answer", { round: game.round, value: words.map((w) => w.replaceAll("|", " ")).join("|") }).then((ok) => {
+      sent.current = ok;
+    });
+  };
+  useEffect(() => {
+    if (seconds === 2 && !game.myAnswer) submit();
+  });
+  if (game.myAnswer) return <p className="text-center text-2xl font-black">C’est envoyé !</p>;
+  return (
+    <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      {BAC_CATEGORIES.map((category, i) => (
+        <label key={category} className="flex flex-col gap-1 font-semibold">
+          {category}
+          <Input value={words[i]} maxLength={30} autoComplete="off" onChange={(e) => setWords(words.map((w, j) => (j === i ? e.target.value : w)))} className="h-12 text-lg" />
+        </label>
+      ))}
+      <Button size="lg" type="submit">Stop, j’envoie !</Button>
+    </form>
+  );
+}
+
 /** La bombe : seul celui qui la tient peut la passer. */
 function Bomb({ view, game, send }: { view: RoomView; game: GameView; send: Send }) {
   const holder = view.players.find((p) => p.id === game.holder);
@@ -218,10 +247,10 @@ function Question({ view, game, send }: { view: RoomView; game: GameView; send: 
         Manche {game.round}/{game.totalRounds}{game.type !== "bombe" && game.type !== "reflexe" && ` · ${seconds} s`}
       </p>
       <p className="text-center text-xl font-bold"><E>{game.prompt}</E></p>
-      {game.phase === "vote" && <p className="text-center font-semibold text-pink">Vote pour la meilleure !</p>}
+      {game.phase === "vote" && <p className="text-center font-semibold text-pink">{game.type === "menteur" ? "Trouve la vérité !" : "Vote pour la meilleure !"}</p>}
       {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
       {game.type === "imposteur" && <p className="rounded-2xl bg-card p-4 text-center text-lg">Ton mot secret : <span className="block text-3xl font-black text-pink">{game.secret}</span></p>}
-      {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "onde" ? <Dial game={game} send={send} /> : game.type === "reflexe" ? <Reflex game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
+      {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "petitbac" ? <Bac game={game} send={send} /> : game.type === "onde" ? <Dial game={game} send={send} /> : game.type === "reflexe" ? <Reflex game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
     </div>
   );
 }

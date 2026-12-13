@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BOMB_MAX_MS, BOMB_MIN_MS, DRAW_DURATION_MS, IMPOSTOR_DURATION_MS, MIN_PLAYERS_FOR_TEAMS, MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
-import { ANSWER_MAX, GAMES, isGuessing, type GameType } from "@/shared/games";
+import { ANSWER_MAX, BAC_CATEGORIES, GAMES, isGuessing, type GameType } from "@/shared/games";
 import gages from "@/data/gages.json";
 import { drawPrompts } from "./prompts";
 import { RoomError, type Game, type Prompt, type Room } from "./types";
@@ -19,6 +19,7 @@ function duration(type: GameType): number {
   if (type === "punchline") return WRITE_DURATION_MS;
   if (type === "tape") return TAP_DURATION_MS;
   if (type === "dessin") return DRAW_DURATION_MS;
+  if (type === "menteur" || type === "petitbac") return WRITE_DURATION_MS;
   if (type === "onde") return 60_000;
   if (type === "blindtest") return 30_000;
   if (type === "emoji" || type === "anagramme") return 45_000;
@@ -131,9 +132,16 @@ function parseAnswer(room: Room, game: Game, value: string, playerId: string): s
       if (!/^-?\d{1,12}(\.\d+)?$/.test(text)) throw new RoomError("Entre un nombre.");
       return String(Number(text));
     }
+    case "petitbac": {
+      const words = value.replace(/[\p{Cc}\p{Cf}]/gu, "").split("|");
+      if (words.length !== BAC_CATEGORIES.length) throw new RoomError("Réponse invalide.");
+      return words.map((w) => w.trim().slice(0, 30)).join("|");
+    }
+    case "menteur":
     case "punchline": {
       const text = value.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/\s+/g, " ").trim().slice(0, ANSWER_MAX);
       if (!text) throw new RoomError("Écris quelque chose !");
+      if (game.type === "menteur" && normalize(text) === normalize(prompt.secret!)) throw new RoomError("C’est la vraie réponse ! Invente autre chose.");
       return text;
     }
     default: {
@@ -227,6 +235,30 @@ function score(game: Game, players: string[]): void {
   const whoChose = (values: string[]) => [...game.answers].filter(([, v]) => values.includes(v)).map(([id]) => id);
 
   switch (game.type) {
+    case "menteur": {
+      const truth = game.entries.find((e) => e.authorId === "");
+      game.winners = truth ? [truth.id] : [];
+      for (const [voter, entryId] of game.votes) {
+        const entry = game.entries.find((e) => e.id === entryId);
+        if (entry) give(entry.authorId || voter, entry.authorId ? 1 : 2);
+      }
+      break;
+    }
+    case "petitbac": {
+      const letter = normalize(prompt.secret!);
+      // normalize retire les articles : « Lapin » reste « lapin ».
+      const word = (answer: string, i: number) => {
+        const value = normalize(answer.split("|")[i] ?? "");
+        return value.length > 1 && value.startsWith(letter) ? value : "";
+      };
+      BAC_CATEGORIES.forEach((_, i) => {
+        const counts = countValues([...game.answers.values()].map((a) => word(a, i)).filter(Boolean));
+        for (const [id, a] of game.answers) if (word(a, i)) give(id, counts.get(word(a, i)) === 1 ? 2 : 1);
+      });
+      const top = Math.max(0, ...game.gains.values());
+      game.winners = [...game.gains].filter(([, n]) => top > 0 && n === top).map(([id]) => id);
+      break;
+    }
     case "onde": {
       const points = (v: string) => {
         const gap = Math.abs(Number(v) - prompt.target!);
@@ -326,8 +358,12 @@ function score(game: Game, players: string[]): void {
 export function advance(room: Room, now: number): void {
   const game = room.game;
   if (!game) return;
-  if (game.phase === "question" && game.type === "punchline" && game.answers.size >= 2) {
-    game.entries = shuffle([...game.answers].map(([authorId, text]) => ({ id: randomUUID(), authorId, text })));
+  const lying = game.type === "menteur";
+  if (game.phase === "question" && ((game.type === "punchline" && game.answers.size >= 2) || (lying && game.answers.size >= 1))) {
+    const entries = [...game.answers].map(([authorId, text]) => ({ id: randomUUID(), authorId, text }));
+    // La vérité se cache parmi les mensonges ; elle n'a pas d'auteur.
+    if (lying) entries.push({ id: randomUUID(), authorId: "", text: game.prompts[game.round - 1]!.secret! });
+    game.entries = shuffle(entries);
     game.phase = "vote";
     game.deadline = now + VOTE_DURATION_MS;
     return;

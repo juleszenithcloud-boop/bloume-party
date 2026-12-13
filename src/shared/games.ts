@@ -1,10 +1,12 @@
 import type { SoundName } from "./sounds";
 
-export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur", "emoji", "anagramme", "intrus", "reflexe", "blindtest", "onde"] as const;
+export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur", "emoji", "anagramme", "intrus", "reflexe", "blindtest", "onde", "menteur", "petitbac"] as const;
 export type GameType = (typeof GAME_TYPES)[number];
 
 /** Jeux où l’on tape la réponse jusqu’à trouver. */
 export const isGuessing = (type: GameType) => type === "dessin" || type === "emoji" || type === "anagramme";
+
+export const BAC_CATEGORIES = ["Prénom", "Animal", "Pays ou ville", "Aliment"];
 
 export const ANSWER_MAX = 80;
 export const REACTIONS = ["😂", "🔥", "❤️", "😱", "💩", "🍑", "🤡", "👀", "🥵", "🤮"] as const;
@@ -15,6 +17,8 @@ export const GAMES: Record<GameType, { icon: string; name: string; rule: string;
   imposteur: { icon: "🕵️", name: "L’Imposteur", rule: "Un joueur a un autre mot. Démasquez-le !", rounds: 5, adult: false },
   blindtest: { icon: "🎧", name: "Blind test", rule: "La télé joue un extrait : trouve la chanson. 2 points au plus rapide.", rounds: 8, adult: false },
   onde: { icon: "📡", name: "Même longueur d’onde", rule: "Un joueur connaît la position et donne un indice à voix haute. Placez le curseur !", rounds: 6, adult: false },
+  menteur: { icon: "🤥", name: "Le Menteur", rule: "Invente une fausse réponse, puis trouve la vraie. 2 points pour la vérité, 1 par joueur piégé.", rounds: 6, adult: false },
+  petitbac: { icon: "📝", name: "Petit Bac", rule: "Une lettre, 4 catégories. 2 points par mot unique, 1 s’il est en double.", rounds: 5, adult: false },
   emoji: { icon: "🎬", name: "Film en emojis", rule: "Trouve le film. 2 points au plus rapide.", rounds: 8, adult: false },
   anagramme: { icon: "🔤", name: "Anagramme", rule: "Remets les lettres dans l’ordre. 2 points au plus rapide.", rounds: 8, adult: false },
   intrus: { icon: "🔎", name: "L’intrus", rule: "1 point si tu trouves celui qui ne va pas.", rounds: 10, adult: false },

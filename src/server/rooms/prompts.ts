@@ -7,6 +7,7 @@ import intrus from "@/data/intrus.json";
 import imposteur from "@/data/imposteur.json";
 import estimation from "@/data/estimation.json";
 import jamais from "@/data/jamais.json";
+import menteur from "@/data/menteur.json";
 import onde from "@/data/onde.json";
 import prefer from "@/data/prefer.json";
 import punchline from "@/data/punchline.json";
@@ -14,7 +15,7 @@ import susceptible from "@/data/questions.json";
 import susceptibleAdult from "@/data/susceptible-adult.json";
 import quiz from "@/data/quiz.json";
 import vraifaux from "@/data/vraifaux.json";
-import type { GameType } from "@/shared/games";
+import { BAC_CATEGORIES, type GameType } from "@/shared/games";
 import { questionText } from "@/shared/question";
 import type { Prompt } from "./types";
 
@@ -52,6 +53,10 @@ export function promptsFor(type: GameType, adult: boolean): Prompt[] {
     }
     case "onde":
       return (onde as [string, string][]).map((ends) => ({ text: `${ends[0]} ↔ ${ends[1]}`, options: ends, target: Math.floor(Math.random() * 101) }));
+    case "menteur":
+      return (menteur as [string, string][]).map(([q, secret]) => ({ text: q, secret }));
+    case "petitbac":
+      return [..."ABCDFGJLMPRST"].map((letter) => ({ text: `Lettre ${letter}`, secret: letter }));
     case "emoji":
       return (emoji as [string, string][]).map(([clue, secret]) => ({ text: clue, secret }));
     case "anagramme":

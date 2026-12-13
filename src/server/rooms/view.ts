@@ -25,7 +25,7 @@ function choices(room: Room, game: Game, me: string | null): Choice[] {
   if (game.phase === "vote") {
     return game.entries.filter((e) => e.authorId !== me).map((e) => ({ id: e.id, label: e.text }));
   }
-  if (game.type === "onde") return [];
+  if (game.type === "onde" || game.type === "petitbac") return [];
   if (game.type === "susceptible" || game.type === "imposteur") {
     return [...room.players.values()].filter((p) => game.type !== "imposteur" || p.id !== me).map((p) => ({ id: p.id, label: p.pseudo, avatar: p.avatar }));
   }
@@ -48,6 +48,14 @@ function results(room: Room, game: Game): Result[] {
   const byVoters = (a: Result, b: Result) => b.voters.length - a.voters.length;
 
   switch (game.type) {
+    case "petitbac":
+      return [...game.answers]
+        .sort(([a], [b]) => (game.gains.get(b) ?? 0) - (game.gains.get(a) ?? 0))
+        .map(([id, a]) => result(id, name(id), [], { avatar: avatar(id), detail: a.split("|").map((w) => w || "—").join(" · ") }));
+    case "menteur":
+      return game.entries
+        .map((e) => result(e.id, e.text, chose(game.votes, e.id), { avatar: e.authorId ? avatar(e.authorId) : "✅", detail: e.authorId ? `Mensonge de ${name(e.authorId)}` : "La vérité !" }))
+        .sort((a, b) => Number(b.win) - Number(a.win) || b.voters.length - a.voters.length);
     case "reflexe": {
       const time = (v: string) => (v === "trop tôt" ? Infinity : Number(v));
       return [...game.answers]

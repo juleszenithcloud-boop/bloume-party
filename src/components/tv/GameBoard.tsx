@@ -41,7 +41,7 @@ function Waiting({ game, total }: { game: GameView; total: number }) {
       )}
       <p className={cn("text-[clamp(2.5rem,5vw,7rem)] leading-none font-black tabular-nums", seconds <= 5 && "text-pink")}>{seconds}</p>
       <p className="text-[clamp(1.2rem,1.8vw,2.3rem)]">
-        {game.phase === "vote" ? "Votez pour la meilleure" : "Répondez sur vos téléphones"} · {game.answered.length}/{total}
+        {game.phase === "vote" ? (game.type === "menteur" ? "Où est la vérité ?" : "Votez pour la meilleure") : "Répondez sur vos téléphones"} · {game.answered.length}/{total}
       </p>
     </>
   );
@@ -107,7 +107,7 @@ function Reveal({ game }: { game: GameView }) {
               {r.avatar && <span className="text-[clamp(2.5rem,4vw,5rem)] leading-none"><E>{r.avatar}</E></span>}
               <span className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-black break-words"><E>{r.label}</E></span>
               {r.detail && <span className="text-[clamp(1.1rem,1.5vw,1.9rem)] text-muted-foreground">{r.detail}</span>}
-              {!["onde", "estimation", "bombe", "tape", "dessin", "emoji", "anagramme", "reflexe"].includes(game.type) && <span className="text-xl"><E>{r.voters.join(" ") || "—"}</E></span>}
+              {!["petitbac", "onde", "estimation", "bombe", "tape", "dessin", "emoji", "anagramme", "reflexe"].includes(game.type) && <span className="text-xl"><E>{r.voters.join(" ") || "—"}</E></span>}
             </Card>
           </li>
         ))}
