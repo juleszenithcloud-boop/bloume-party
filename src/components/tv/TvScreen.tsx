@@ -97,7 +97,7 @@ function Lobby({ view, send }: { view: RoomView; send: Send }) {
 
 function PlayerChip({ player: p, voted }: { player: PlayerView; voted?: boolean }) {
   return (
-    <li className={cn("animate-pop flex items-center gap-2 rounded-2xl border-2 bg-card px-4 py-2 text-[clamp(1.2rem,1.8vw,2.2rem)] font-bold", voted && "glow border-pink", !p.connected && "opacity-45")}>
+    <li className={cn("animate-pop flex items-center gap-2 rounded-2xl border-2 bg-card px-4 py-2 text-[clamp(1.2rem,1.8vw,2.2rem)] font-bold", voted && "border-pink", !p.connected && "opacity-45")}>
       <span>{p.avatar}</span>
       <span>{p.pseudo}</span>
       {p.isHost && <span aria-label="hôte">👑</span>}

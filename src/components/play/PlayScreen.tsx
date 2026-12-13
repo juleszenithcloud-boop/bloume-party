@@ -93,9 +93,9 @@ export function PlayScreen({ code }: { code: string }) {
             }} />
           </TabsContent>
         </div>
-        <TabsList className="fixed inset-x-0 bottom-0 z-40 mx-auto h-20! w-full max-w-md rounded-none border-t bg-card p-2">
+        <TabsList className="fixed inset-x-0 bottom-0 z-40 mx-auto h-20! w-full max-w-md rounded-none border-t blurred p-2">
           {[["music", "🎵", "Musique"], ["game", "🎲", "Jeux"], ["sounds", "🔊", "Sons"], ["ranking", "🏆", "Scores"]].map(([value, icon, label]) => (
-            <TabsTrigger key={value} value={value!} className="h-full flex-col gap-0 text-base data-[state=active]:bg-primary! data-[state=active]:text-white!">
+            <TabsTrigger key={value} value={value!} className="h-full flex-col gap-0 text-base data-[state=active]:bg-transparent! data-[state=active]:text-pink! border-0! shadow-none!">
               <span aria-hidden className="text-xl">{icon}</span>
               {label}
             </TabsTrigger>

@@ -2,14 +2,14 @@
 
 :root {
   color-scheme: dark;
-  --background: #17130f;
-  --foreground: #f6eedf;
-  --card: #262019;
-  --muted: #342b21;
-  --muted-foreground: #c2b49c;
-  --primary: #c8401c;
-  --pink: #ffc533;
-  --border: #5a4c39;
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #1c1c1e;
+  --muted: #2c2c2e;
+  --muted-foreground: #98989f;
+  --primary: #0071e3;
+  --pink: #0a84ff;
+  --border: #38383a;
 }
 
 @theme inline {
@@ -46,28 +46,30 @@
   * { border-color: var(--border); }
   body {
     min-height: 100dvh;
-    /* Aplat uni avec un grain de points, façon affiche imprimée. */
-    background: radial-gradient(#f6eedf0d 1px, transparent 1.5px) 0 0 / 14px 14px, var(--background);
+    background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-party), system-ui, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI Variable", system-ui, sans-serif;
+    letter-spacing: -0.01em;
   }
   button:not(:disabled) { cursor: pointer; }
 }
 
-/* Titres et boutons « autocollant » : ombres franches, sans halo. */
+/* Titres nets et surfaces à la iOS : aucune ombre portée. */
 .neon {
-  text-shadow: 0.07em 0.07em 0 var(--primary);
-}
-.glow {
-  box-shadow: 5px 5px 0 #000;
+  letter-spacing: -0.03em;
 }
 .sticker {
-  border: 2px solid var(--foreground);
-  box-shadow: 4px 4px 0 #000;
+  transition: transform 0.15s, background-color 0.15s;
 }
 .sticker:active {
-  transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 #000;
+  transform: scale(0.95);
+  background: var(--muted);
+}
+/* Barre translucide, comme les barres d'onglets d'iOS. */
+.blurred {
+  background: #1c1c1ef2;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 
 @media (prefers-reduced-motion: reduce) {

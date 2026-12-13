@@ -48,7 +48,7 @@ export default function Home() {
         <h1 className="neon text-6xl font-black tracking-tight">Bloume Party</h1>
         <p className="mt-3 text-lg text-muted-foreground">La télé affiche le salon, les téléphones sont les manettes.</p>
       </div>
-      <Button size="lg" className="glow h-16 text-xl font-bold" onClick={create} disabled={busy}>
+      <Button size="lg" className="h-16 text-xl font-bold" onClick={create} disabled={busy}>
         Créer un salon
       </Button>
       <form

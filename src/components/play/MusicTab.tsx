@@ -48,7 +48,7 @@ export function MusicTab({ view, send }: { view: RoomView; send: Send }) {
       </form>
 
       {view.current && (
-        <Card className="glow gap-2 border-pink p-4">
+        <Card className="gap-2 border-pink p-4">
           <p className="text-sm font-semibold text-pink">En cours · {view.current.addedByName}</p>
           <p className="font-bold">{view.current.title}</p>
           {view.isHost && (

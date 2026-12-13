@@ -74,7 +74,7 @@ function Bomb({ view, game, send }: { view: RoomView; game: GameView; send: Send
     return <p className="text-center text-xl">{holder?.avatar} {holder?.pseudo} a la bombe… 😰</p>;
   }
   return (
-    <Button size="lg" className="glow h-48 animate-pulse rounded-3xl bg-destructive text-3xl font-black whitespace-normal" onClick={() => send("game:answer", { round: game.round, value: "pass" })}>
+    <Button size="lg" className="h-48 animate-pulse rounded-3xl bg-destructive text-3xl font-black whitespace-normal" onClick={() => send("game:answer", { round: game.round, value: "pass" })}>
       💣 Dis un mot, puis PASSE !
     </Button>
   );
@@ -95,7 +95,7 @@ function Tapper({ game, send }: { game: GameView; send: Send }) {
   return (
     <button
       type="button"
-      className="glow h-72 touch-manipulation rounded-full bg-primary text-6xl font-black select-none active:scale-95"
+      className="h-72 touch-manipulation rounded-full bg-primary text-6xl font-black select-none active:scale-95"
       onPointerDown={() => {
         pending.current += 1;
         setCount((c) => c + 1);

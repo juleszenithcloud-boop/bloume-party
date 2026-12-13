@@ -97,14 +97,14 @@ export function JoinScreen({ code }: { code: string }) {
                 type="button"
                 aria-pressed={a === avatar}
                 onClick={() => setAvatar(a)}
-                className={cn("aspect-square min-h-11 rounded-xl border-2 bg-card text-2xl transition-transform", a === avatar && "glow scale-110 border-pink bg-muted")}
+                className={cn("aspect-square min-h-11 rounded-xl border-2 bg-card text-2xl transition-transform", a === avatar && "scale-110 border-pink bg-muted")}
               >
                 {a}
               </button>
             ))}
           </div>
         </fieldset>
-        <Button size="lg" type="submit" disabled={busy || !pseudo.trim()} className="glow sticky bottom-4 h-16 text-xl font-bold">
+        <Button size="lg" type="submit" disabled={busy || !pseudo.trim()} className="sticky bottom-4 h-16 text-xl font-bold">
           C’est parti !
         </Button>
       </form>

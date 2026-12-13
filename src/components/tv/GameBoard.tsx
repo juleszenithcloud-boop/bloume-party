@@ -88,7 +88,7 @@ function Reveal({ game }: { game: GameView }) {
       <ul className="flex flex-wrap justify-center gap-4">
         {game.results.map((r, i) => (
           <li key={r.id} style={{ animationDelay: `${Math.min(game.results.length - 1 - i, 8) * 0.3}s` }} className="animate-pop">
-            <Card className={cn("max-w-[24rem] min-w-44 items-center gap-1 p-4", r.win && "glow border-4 border-pink")}>
+            <Card className={cn("max-w-[24rem] min-w-44 items-center gap-1 p-4", r.win && "border-2 border-pink")}>
               {r.avatar && <span className="text-[clamp(2.5rem,4vw,5rem)] leading-none">{r.avatar}</span>}
               <span className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-black break-words">{r.label}</span>
               {r.detail && <span className="text-[clamp(1.1rem,1.5vw,1.9rem)] text-muted-foreground">{r.detail}</span>}
@@ -124,7 +124,7 @@ function Podium({ game }: { game: GameView }) {
                 <span className="text-pink">{p.points} {p.points > 1 ? "pts" : "pt"}</span>
               </p>
             ))}
-            <div className={cn("w-full rounded-t-2xl bg-primary pt-2 text-5xl", place === 1 ? "glow h-[20vh]" : place === 2 ? "h-[13vh]" : "h-[8vh]")}>
+            <div className={cn("w-full rounded-t-2xl bg-primary pt-2 text-5xl", place === 1 ? "h-[20vh]" : place === 2 ? "h-[13vh]" : "h-[8vh]")}>
               {["🥇", "🥈", "🥉"][place - 1]}
             </div>
           </div>

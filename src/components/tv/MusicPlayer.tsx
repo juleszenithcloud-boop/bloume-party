@@ -118,7 +118,7 @@ export function MusicPlayer({ current, canPlay, send, autoSound = false }: { cur
           <div className="absolute inset-0 grid place-items-center">
             <Button
               size="lg"
-              className="glow font-bold"
+              className="font-bold"
               onClick={() => {
                 setProblem(null);
                 setBlocked(false);
