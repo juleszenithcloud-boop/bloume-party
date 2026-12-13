@@ -53,6 +53,7 @@ export interface GameView {
   secret: string | null;
   strokes: number[][];
   go: boolean;
+  clip: { videoId: string; start: number } | null;
   myGain: number;
   multiplier: number;
   holder: string | null;

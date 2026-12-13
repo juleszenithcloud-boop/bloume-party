@@ -36,6 +36,19 @@ function client() {
 const wait = () => new Promise((r) => setTimeout(r, 60));
 
 describe("serveur temps réel", () => {
+  it("blind test : la vidéo n’est envoyée qu’à la télé", async () => {
+    const tv = client();
+    const { code, hostKey } = await tv.send("room:create");
+    await tv.send("tv:watch", { code, hostKey });
+    const phones = [client(), client(), client()];
+    for (const [i, p] of phones.entries()) await p.send("player:join", { code, pseudo: `B${i}`, avatar: "🦊" });
+    await tv.send("game:start", { type: "blindtest", adult: false });
+    await wait();
+    expect(tv.state.view!.game!.clip).toMatchObject({ videoId: expect.any(String) });
+    expect(phones[0]!.state.view!.game!.clip).toBeNull();
+    expect(phones[0]!.state.view!.game!.choices).toHaveLength(4);
+  });
+
   it("nouveaux jeux : se lancent, faux départ au réflexe", async () => {
     const tv = client();
     const { code, hostKey } = await tv.send("room:create");

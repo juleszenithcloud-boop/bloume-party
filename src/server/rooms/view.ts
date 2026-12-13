@@ -127,6 +127,8 @@ function gameView(room: Room, me: string | null, now: number): GameView | null {
     secret: secretFor(game, me),
     strokes: game.strokes,
     go: game.go,
+    // Seuls les écrans (sans joueur) reçoivent la vidéo : les téléphones ne peuvent pas lire le titre.
+    clip: me === null && game.phase !== "podium" ? (prompt.clip ?? null) : null,
     gage: game.phase === "podium" && game.gage ? gageView(room, game.gage) : null,
     answered: [...given.keys()],
     myAnswer: (me && given.get(me)) || null,

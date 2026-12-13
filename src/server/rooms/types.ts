@@ -31,6 +31,8 @@ export interface Prompt {
   target?: number;
   /** Mot caché (dessin, imposteur) et mot différent donné à l'imposteur. */
   secret?: string;
+  /** Extrait YouTube du blind test. */
+  clip?: { videoId: string; start: number };
   decoy?: string;
 }
 

@@ -6,19 +6,21 @@ import { Card } from "@/components/ui/card";
 import { useCountdown } from "@/lib/client";
 import { playSound } from "./sounds";
 import { Drawing } from "../Drawing";
+import { Clip } from "./Clip";
 import { cn } from "@/lib/utils";
 import { GAMES } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
 
-export function GameBoard({ view, game }: { view: RoomView; game: GameView }) {
+export function GameBoard({ view, game, canPlay }: { view: RoomView; game: GameView; canPlay: boolean }) {
   if (game.phase === "podium") return <Podium game={game} />;
   const open = game.phase === "question" || game.phase === "vote";
   return (
-    <div className="flex min-h-full flex-col items-center justify-center gap-[3vh] text-center">
+    <div className="flex min-h-full flex-col items-center justify-center gap-[2vh] text-center">
       <p className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-semibold text-muted-foreground">
         <E>{GAMES[game.type].icon}</E> {GAMES[game.type].name} · Manche {game.round}/{game.totalRounds} {game.adult && <E>🌶️</E>}
       </p>
-      <h1 className="neon max-w-[24ch] text-[clamp(1.8rem,3.6vw,4.5rem)] leading-tight font-black text-balance"><E>{game.prompt}</E></h1>
+      {!game.clip && <h1 className="neon max-w-[24ch] text-[clamp(1.8rem,3.6vw,4.5rem)] leading-tight font-black text-balance"><E>{game.prompt}</E></h1>}
+      {canPlay && game.clip && <Clip key={game.round} {...game.clip} revealed={game.phase === "reveal"} />}
       {game.multiplier > 1 && <p className="animate-pop text-[clamp(1.8rem,3vw,4rem)] font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
       {open && game.type === "bombe" ? <BombBoard view={view} game={game} /> : open && game.type === "reflexe" ? <div className={cn("grid aspect-video w-full max-w-3xl place-items-center rounded-3xl text-[6vw] font-black", game.go ? "bg-[#30d158] text-black" : "bg-destructive")}>{game.go ? "TAPEZ !" : "Attendez…"}</div> : open && game.type === "tape" ? <TapBoard game={game} /> : open && game.type === "dessin" ? <DrawBoard view={view} game={game} /> : open ? <Waiting key={`${game.round}-${game.phase}`} game={game} total={view.players.length} /> : <Reveal game={game} />}
     </div>
@@ -37,7 +39,7 @@ function Waiting({ game, total }: { game: GameView; total: number }) {
           ))}
         </ul>
       )}
-      <p className={cn("text-[clamp(3.5rem,7vw,9rem)] leading-none font-black tabular-nums", seconds <= 5 && "text-pink")}>{seconds}</p>
+      <p className={cn("text-[clamp(2.5rem,5vw,7rem)] leading-none font-black tabular-nums", seconds <= 5 && "text-pink")}>{seconds}</p>
       <p className="text-[clamp(1.2rem,1.8vw,2.3rem)]">
         {game.phase === "vote" ? "Votez pour la meilleure" : "Répondez sur vos téléphones"} · {game.answered.length}/{total}
       </p>

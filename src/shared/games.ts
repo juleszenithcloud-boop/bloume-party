@@ -1,6 +1,6 @@
 import type { SoundName } from "./sounds";
 
-export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur", "emoji", "anagramme", "intrus", "reflexe"] as const;
+export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur", "emoji", "anagramme", "intrus", "reflexe", "blindtest"] as const;
 export type GameType = (typeof GAME_TYPES)[number];
 
 /** Jeux où l’on tape la réponse jusqu’à trouver. */
@@ -13,6 +13,7 @@ export type Fx = { emoji?: string; sound?: SoundName; from: string };
 export const GAMES: Record<GameType, { icon: string; name: string; rule: string; rounds: number; adult: boolean }> = {
   dessin: { icon: "🎨", name: "Dessine et devine", rule: "Un joueur dessine, les autres devinent. 2 points au plus rapide.", rounds: 6, adult: false },
   imposteur: { icon: "🕵️", name: "L’Imposteur", rule: "Un joueur a un autre mot. Démasquez-le !", rounds: 5, adult: false },
+  blindtest: { icon: "🎧", name: "Blind test", rule: "La télé joue un extrait : trouve la chanson. 2 points au plus rapide.", rounds: 8, adult: false },
   emoji: { icon: "🎬", name: "Film en emojis", rule: "Trouve le film. 2 points au plus rapide.", rounds: 8, adult: false },
   anagramme: { icon: "🔤", name: "Anagramme", rule: "Remets les lettres dans l’ordre. 2 points au plus rapide.", rounds: 8, adult: false },
   intrus: { icon: "🔎", name: "L’intrus", rule: "1 point si tu trouves celui qui ne va pas.", rounds: 10, adult: false },

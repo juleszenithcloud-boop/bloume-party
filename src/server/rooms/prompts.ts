@@ -1,4 +1,5 @@
 import bombe from "@/data/bombe.json";
+import blindtest from "@/data/blindtest.json";
 import anagramme from "@/data/anagramme.json";
 import dessin from "@/data/dessin.json";
 import emoji from "@/data/emoji.json";
@@ -41,6 +42,13 @@ export function promptsFor(type: GameType, adult: boolean): Prompt[] {
       return dessin.map((secret) => ({ text: "Devinez le dessin !", secret }));
     case "imposteur":
       return (imposteur as [string, string][]).map(([secret, decoy]) => ({ text: "Chacun dit un mot sur le sien… puis votez contre l’imposteur.", secret, decoy }));
+    case "blindtest": {
+      const songs = blindtest as [string, string, number][];
+      return songs.map(([videoId, title, start]) => {
+        const options = shuffled([title, ...shuffled(songs.filter((s) => s[1] !== title)).slice(0, 3).map((s) => s[1])]);
+        return { text: "Quelle est cette chanson ?", options, correct: options.indexOf(title), clip: { videoId, start } };
+      });
+    }
     case "emoji":
       return (emoji as [string, string][]).map(([clue, secret]) => ({ text: clue, secret }));
     case "anagramme":

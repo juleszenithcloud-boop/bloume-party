@@ -19,6 +19,7 @@ function duration(type: GameType): number {
   if (type === "punchline") return WRITE_DURATION_MS;
   if (type === "tape") return TAP_DURATION_MS;
   if (type === "dessin") return DRAW_DURATION_MS;
+  if (type === "blindtest") return 30_000;
   if (type === "emoji" || type === "anagramme") return 45_000;
   // Attente secrète avant le feu vert, puis 3 secondes pour taper.
   if (type === "reflexe") return 6000 + Math.random() * 6000;
@@ -259,6 +260,12 @@ function score(game: Game, players: string[]): void {
       game.winners = majority(game.answers);
       whoChose(game.winners).forEach((id) => give(id));
       break;
+    case "blindtest": {
+      game.winners = [String(prompt.correct)];
+      // Les réponses sont gardées dans leur ordre d'arrivée.
+      whoChose(game.winners).forEach((id, i) => give(id, i === 0 ? 2 : 1));
+      break;
+    }
     case "quiz":
     case "intrus":
     case "vraifaux":

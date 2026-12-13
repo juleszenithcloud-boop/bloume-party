@@ -45,12 +45,12 @@ export function TvScreen({ code, display, autoSound }: { code: string; display?:
           <p className="neon text-[clamp(3rem,6vw,7rem)] leading-none font-black tracking-[0.15em]" aria-label="Code du salon">{view.code}</p>
           <p className="text-[clamp(0.9rem,1.2vw,1.5rem)] break-all text-muted-foreground">{invite.joinUrl}</p>
         </Card>
-        <MusicPlayer current={view.current} canPlay={invite.owner} send={send} autoSound={autoSound} />
+        <MusicPlayer current={view.game?.type === "blindtest" && view.game.phase !== "podium" ? null : view.current} canPlay={invite.owner} send={send} autoSound={autoSound} />
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-col gap-[2vh]">
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {view.game ? <GameBoard view={view} game={view.game} /> : <Lobby view={display ? { ...view, isHost: false } : view} send={send} />}
+          {view.game ? <GameBoard view={view} game={view.game} canPlay={invite.owner} /> : <Lobby view={display ? { ...view, isHost: false } : view} send={send} />}
         </div>
         {view.game && <PlayerStrip view={view} />}
         {view.isHost && !display && <HostBar view={view} send={send} />}
