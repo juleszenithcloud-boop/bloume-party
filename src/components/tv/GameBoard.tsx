@@ -18,9 +18,9 @@ export function GameBoard({ view, game }: { view: RoomView; game: GameView }) {
       <p className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-semibold text-muted-foreground">
         <E>{GAMES[game.type].icon}</E> {GAMES[game.type].name} · Manche {game.round}/{game.totalRounds} {game.adult && <E>🌶️</E>}
       </p>
-      <h1 className="neon max-w-[24ch] text-[clamp(1.8rem,3.6vw,4.5rem)] leading-tight font-black text-balance">{game.prompt}</h1>
+      <h1 className="neon max-w-[24ch] text-[clamp(1.8rem,3.6vw,4.5rem)] leading-tight font-black text-balance"><E>{game.prompt}</E></h1>
       {game.multiplier > 1 && <p className="animate-pop text-[clamp(1.8rem,3vw,4rem)] font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
-      {open && game.type === "bombe" ? <BombBoard view={view} game={game} /> : open && game.type === "tape" ? <TapBoard game={game} /> : open && game.type === "dessin" ? <DrawBoard view={view} game={game} /> : open ? <Waiting key={`${game.round}-${game.phase}`} game={game} total={view.players.length} /> : <Reveal game={game} />}
+      {open && game.type === "bombe" ? <BombBoard view={view} game={game} /> : open && game.type === "reflexe" ? <div className={cn("grid aspect-video w-full max-w-3xl place-items-center rounded-3xl text-[6vw] font-black", game.go ? "bg-[#30d158] text-black" : "bg-destructive")}>{game.go ? "TAPEZ !" : "Attendez…"}</div> : open && game.type === "tape" ? <TapBoard game={game} /> : open && game.type === "dessin" ? <DrawBoard view={view} game={game} /> : open ? <Waiting key={`${game.round}-${game.phase}`} game={game} total={view.players.length} /> : <Reveal game={game} />}
     </div>
   );
 }
@@ -105,7 +105,7 @@ function Reveal({ game }: { game: GameView }) {
               {r.avatar && <span className="text-[clamp(2.5rem,4vw,5rem)] leading-none"><E>{r.avatar}</E></span>}
               <span className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-black break-words"><E>{r.label}</E></span>
               {r.detail && <span className="text-[clamp(1.1rem,1.5vw,1.9rem)] text-muted-foreground">{r.detail}</span>}
-              {!["estimation", "bombe", "tape", "dessin"].includes(game.type) && <span className="text-xl"><E>{r.voters.join(" ") || "—"}</E></span>}
+              {!["estimation", "bombe", "tape", "dessin", "emoji", "anagramme", "reflexe"].includes(game.type) && <span className="text-xl"><E>{r.voters.join(" ") || "—"}</E></span>}
             </Card>
           </li>
         ))}

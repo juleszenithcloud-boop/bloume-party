@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BOMB_MAX_MS, BOMB_MIN_MS, DRAW_DURATION_MS, IMPOSTOR_DURATION_MS, MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
-import { ANSWER_MAX, GAMES, type GameType } from "@/shared/games";
+import { ANSWER_MAX, GAMES, isGuessing, type GameType } from "@/shared/games";
 import gages from "@/data/gages.json";
 import { drawPrompts } from "./prompts";
 import { RoomError, type Game, type Prompt, type Room } from "./types";
@@ -19,6 +19,9 @@ function duration(type: GameType): number {
   if (type === "punchline") return WRITE_DURATION_MS;
   if (type === "tape") return TAP_DURATION_MS;
   if (type === "dessin") return DRAW_DURATION_MS;
+  if (type === "emoji" || type === "anagramme") return 45_000;
+  // Attente secrète avant le feu vert, puis 3 secondes pour taper.
+  if (type === "reflexe") return 6000 + Math.random() * 6000;
   if (type === "imposteur") return IMPOSTOR_DURATION_MS;
   // La mèche de la bombe est secrète et aléatoire.
   if (type === "bombe") return BOMB_MIN_MS + Math.random() * (BOMB_MAX_MS - BOMB_MIN_MS);
@@ -37,6 +40,8 @@ export function passBomb(room: Room): void {
 /** Désigne le porteur de la manche : bombe, dessinateur ou imposteur. */
 function assignRole(room: Room): void {
   const game = room.game!;
+  game.go = false;
+  game.goAt = game.deadline - 3000;
   const present = connected(room);
   if (game.type === "bombe") passBomb(room);
   if (game.type === "dessin") game.holder = present[(game.round - 1) % present.length]?.id ?? null;
@@ -90,6 +95,8 @@ export function startGame(
     multiplier: 1,
     holder: null,
     strokes: [],
+    goAt: 0,
+    go: false,
     gage: null,
   };
   assignRole(room);
@@ -151,8 +158,13 @@ export function answer(room: Room, playerId: string, round: number, value: strin
     return;
   }
   if (game.answers.has(playerId)) throw new RoomError("Tu as déjà répondu.");
-  if (game.type === "dessin") {
-    if (game.holder === playerId) throw new RoomError("C’est toi qui dessines !");
+  if (game.type === "reflexe") {
+    if (game.answers.has(playerId)) throw new RoomError("Tu as déjà tapé.");
+    game.answers.set(playerId, now >= game.goAt ? String(Math.round(now - game.goAt)) : "trop tôt");
+    return;
+  }
+  if (isGuessing(game.type)) {
+    if (game.type === "dessin" && game.holder === playerId) throw new RoomError("C’est toi qui dessines !");
     if (normalize(value) !== normalize(game.prompts[game.round - 1]!.secret!)) throw new RoomError("Raté, essaie encore !");
     game.answers.set(playerId, "trouvé");
     return;
@@ -201,6 +213,17 @@ function score(game: Game, players: string[]): void {
   const whoChose = (values: string[]) => [...game.answers].filter(([, v]) => values.includes(v)).map(([id]) => id);
 
   switch (game.type) {
+    case "emoji":
+    case "anagramme":
+      game.winners = [...game.answers.keys()];
+      game.winners.forEach((id, i) => give(id, i === 0 ? 2 : 1));
+      break;
+    case "reflexe": {
+      const ranked = [...game.answers].filter(([, v]) => v !== "trop tôt").sort(([, a], [, b]) => Number(a) - Number(b));
+      ranked.slice(0, 3).forEach(([id], i) => give(id, 3 - i));
+      game.winners = ranked.slice(0, 1).map(([id]) => id);
+      break;
+    }
     case "dessin": {
       const found = [...game.answers.keys()];
       game.winners = found;
@@ -237,6 +260,7 @@ function score(game: Game, players: string[]): void {
       whoChose(game.winners).forEach((id) => give(id));
       break;
     case "quiz":
+    case "intrus":
     case "vraifaux":
       game.winners = [String(prompt.correct)];
       whoChose(game.winners).forEach((id) => give(id));
@@ -334,6 +358,10 @@ export function tick(room: Room, now: number): boolean {
     }
     // Le dessinateur ou l'imposteur est parti : la manche s'arrête.
     const left = (game.type === "dessin" || game.type === "imposteur") && !room.players.has(game.holder ?? "");
+    if (game.type === "reflexe" && !game.go && now >= game.goAt && now < game.deadline) {
+      game.go = true;
+      return true;
+    }
     if (!left && now < game.deadline && !everyoneDone(room)) return false;
     advance(room, now);
   }

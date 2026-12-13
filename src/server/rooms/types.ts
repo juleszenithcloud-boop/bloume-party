@@ -54,6 +54,9 @@ export interface Game {
   multiplier: number;
   /** Traits du dessin en cours. */
   strokes: number[][];
+  /** Réflexe : instant du feu vert, et s’il est passé. */
+  goAt: number;
+  go: boolean;
   /** Joueur qui tient la bombe, qui dessine, ou imposteur. */
   holder: string | null;
   /** Gage du dernier, tiré au podium. */

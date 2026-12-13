@@ -10,12 +10,12 @@ import { Input } from "@/components/ui/input";
 import { useCountdown, type Send } from "@/lib/client";
 import { Drawing } from "@/components/Drawing";
 import { cn } from "@/lib/utils";
-import { ANSWER_MAX, GAMES } from "@/shared/games";
+import { ANSWER_MAX, GAMES, isGuessing } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
 
 function Answer({ game, send }: { game: GameView; send: Send }) {
   const [text, setText] = useState("");
-  const guessing = game.type === "dessin";
+  const guessing = isGuessing(game.type);
   const answer = async (value: string) => {
     await send("game:answer", { round: game.round, value });
     if (guessing) setText("");
@@ -138,6 +138,20 @@ function DrawPad({ game, send }: { game: GameView; send: Send }) {
   );
 }
 
+function Reflex({ game, send }: { game: GameView; send: Send }) {
+  const done = !!game.myAnswer;
+  return (
+    <button
+      type="button"
+      disabled={done}
+      className={cn("h-72 touch-manipulation rounded-3xl text-4xl font-black select-none", done ? "bg-card" : game.go ? "bg-[#30d158] text-black" : "bg-destructive")}
+      onPointerDown={() => send("game:answer", { round: game.round, value: "tap" })}
+    >
+      {done ? (game.myAnswer === "trop tôt" ? "Faux départ !" : `${game.myAnswer} ms`) : game.go ? "TAPE !" : "Attends…"}
+    </button>
+  );
+}
+
 /** La bombe : seul celui qui la tient peut la passer. */
 function Bomb({ view, game, send }: { view: RoomView; game: GameView; send: Send }) {
   const holder = view.players.find((p) => p.id === game.holder);
@@ -182,13 +196,13 @@ function Question({ view, game, send }: { view: RoomView; game: GameView; send: 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-center text-sm font-semibold text-muted-foreground">
-        Manche {game.round}/{game.totalRounds}{game.type !== "bombe" && ` · ${seconds} s`}
+        Manche {game.round}/{game.totalRounds}{game.type !== "bombe" && game.type !== "reflexe" && ` · ${seconds} s`}
       </p>
-      <p className="text-center text-xl font-bold">{game.prompt}</p>
+      <p className="text-center text-xl font-bold"><E>{game.prompt}</E></p>
       {game.phase === "vote" && <p className="text-center font-semibold text-pink">Vote pour la meilleure !</p>}
       {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
       {game.type === "imposteur" && <p className="rounded-2xl bg-card p-4 text-center text-lg">Ton mot secret : <span className="block text-3xl font-black text-pink">{game.secret}</span></p>}
-      {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
+      {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "reflexe" ? <Reflex game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
     </div>
   );
 }

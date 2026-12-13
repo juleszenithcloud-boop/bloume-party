@@ -52,6 +52,7 @@ export interface GameView {
   solution: string | null;
   secret: string | null;
   strokes: number[][];
+  go: boolean;
   myGain: number;
   multiplier: number;
   holder: string | null;

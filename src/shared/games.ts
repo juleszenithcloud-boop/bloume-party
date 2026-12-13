@@ -1,7 +1,10 @@
 import type { SoundName } from "./sounds";
 
-export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur"] as const;
+export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur", "emoji", "anagramme", "intrus", "reflexe"] as const;
 export type GameType = (typeof GAME_TYPES)[number];
+
+/** Jeux où l’on tape la réponse jusqu’à trouver. */
+export const isGuessing = (type: GameType) => type === "dessin" || type === "emoji" || type === "anagramme";
 
 export const ANSWER_MAX = 80;
 export const REACTIONS = ["😂", "🔥", "❤️", "😱", "💩", "🍑", "🤡", "👀", "🥵", "🤮"] as const;
@@ -10,6 +13,10 @@ export type Fx = { emoji?: string; sound?: SoundName; from: string };
 export const GAMES: Record<GameType, { icon: string; name: string; rule: string; rounds: number; adult: boolean }> = {
   dessin: { icon: "🎨", name: "Dessine et devine", rule: "Un joueur dessine, les autres devinent. 2 points au plus rapide.", rounds: 6, adult: false },
   imposteur: { icon: "🕵️", name: "L’Imposteur", rule: "Un joueur a un autre mot. Démasquez-le !", rounds: 5, adult: false },
+  emoji: { icon: "🎬", name: "Film en emojis", rule: "Trouve le film. 2 points au plus rapide.", rounds: 8, adult: false },
+  anagramme: { icon: "🔤", name: "Anagramme", rule: "Remets les lettres dans l’ordre. 2 points au plus rapide.", rounds: 8, adult: false },
+  intrus: { icon: "🔎", name: "L’intrus", rule: "1 point si tu trouves celui qui ne va pas.", rounds: 10, adult: false },
+  reflexe: { icon: "🚦", name: "Réflexe", rule: "Tape dès que c’est vert. Pas avant ! 3, 2 et 1 points.", rounds: 5, adult: false },
   susceptible: { icon: "👉", name: "Qui est le plus susceptible…", rule: "Vote secret. 1 point si tu votes comme la majorité.", rounds: 10, adult: true },
   prefer: { icon: "⚖️", name: "Tu préfères ?", rule: "Choisis ton camp. 1 point si tu es dans la majorité.", rounds: 10, adult: true },
   punchline: { icon: "✍️", name: "La meilleure réplique", rule: "Écris une réponse, puis vote. 1 point par voix reçue.", rounds: 5, adult: true },

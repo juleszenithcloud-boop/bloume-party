@@ -1,4 +1,5 @@
 import type { Choice, GameView, Result, RoomView, TrackView } from "@/shared/types";
+import { isGuessing } from "@/shared/games";
 import { countValues } from "./game";
 import { sortQueue, trackScore } from "./music";
 import type { Game, Room, Track } from "./types";
@@ -46,6 +47,14 @@ function results(room: Room, game: Game): Result[] {
   const byVoters = (a: Result, b: Result) => b.voters.length - a.voters.length;
 
   switch (game.type) {
+    case "reflexe": {
+      const time = (v: string) => (v === "trop tôt" ? Infinity : Number(v));
+      return [...game.answers]
+        .sort(([, a], [, b]) => time(a) - time(b))
+        .map(([id, v]) => result(id, name(id), [], { avatar: avatar(id), detail: v === "trop tôt" ? "Faux départ !" : `${v} ms` }));
+    }
+    case "emoji":
+    case "anagramme":
     case "dessin":
       return [...game.answers.keys()].map((id, i) => result(id, name(id), [], { avatar: avatar(id), detail: i === 0 ? "Le plus rapide !" : "Trouvé" }));
     case "bombe":
@@ -83,7 +92,7 @@ function secretFor(game: Game, me: string | null): string | null {
 
 function solution(room: Room, game: Game): string | null {
   const prompt = game.prompts[game.round - 1]!;
-  if (game.type === "dessin") return `C’était « ${prompt.secret} »`;
+  if (isGuessing(game.type)) return `C’était « ${prompt.secret} »`;
   if (game.type === "imposteur") {
     const impostor = room.players.get(game.holder ?? "");
     return `L’imposteur : ${impostor?.pseudo ?? "parti"} (« ${prompt.decoy} » au lieu de « ${prompt.secret} »)`;
@@ -111,12 +120,13 @@ function gameView(room: Room, me: string | null, now: number): GameView | null {
     totalRounds: game.totalRounds,
     prompt: prompt.text,
     // La mèche de la bombe ne doit pas être connue des clients.
-    remainingMs: game.type === "bombe" && !revealed ? 0 : Math.max(0, game.deadline - now),
+    remainingMs: (game.type === "bombe" || game.type === "reflexe") && !revealed ? 0 : Math.max(0, game.deadline - now),
     multiplier: game.multiplier,
     // L'imposteur reste secret jusqu'à la révélation.
     holder: game.type === "imposteur" && !revealed ? null : game.holder,
     secret: secretFor(game, me),
     strokes: game.strokes,
+    go: game.go,
     gage: game.phase === "podium" && game.gage ? gageView(room, game.gage) : null,
     answered: [...given.keys()],
     myAnswer: (me && given.get(me)) || null,

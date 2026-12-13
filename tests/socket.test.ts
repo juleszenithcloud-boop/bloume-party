@@ -36,6 +36,26 @@ function client() {
 const wait = () => new Promise((r) => setTimeout(r, 60));
 
 describe("serveur temps réel", () => {
+  it("nouveaux jeux : se lancent, faux départ au réflexe", async () => {
+    const tv = client();
+    const { code, hostKey } = await tv.send("room:create");
+    await tv.send("tv:watch", { code, hostKey });
+    const phones = [client(), client(), client()];
+    for (const [i, p] of phones.entries()) await p.send("player:join", { code, pseudo: `N${i}`, avatar: "🦊" });
+    for (const type of ["emoji", "anagramme", "intrus", "reflexe"]) {
+      expect(await tv.send("game:start", { type, adult: false })).toMatchObject({ ok: true });
+      await wait();
+      expect(tv.state.view!.game!.secret).toBeNull();
+      if (type !== "reflexe") await tv.send("game:stop");
+    }
+    await phones[0]!.send("game:answer", { round: 1, value: "tap" });
+    await wait();
+    expect(phones[0]!.state.view!.game!.myAnswer).toBe("trop tôt");
+    await tv.send("game:next");
+    await wait();
+    expect(tv.state.view!.game!.results[0]!.detail).toBe("Faux départ !");
+  });
+
   it("dessin et imposteur : les secrets ne fuient pas", async () => {
     const tv = client();
     const { code, hostKey } = await tv.send("room:create");

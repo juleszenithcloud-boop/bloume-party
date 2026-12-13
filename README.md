@@ -64,6 +64,7 @@ $env:PUBLIC_URL="192.168.1.20"; npm run dev
 - **La Bombe** et **Tape frénétique** : deux jeux d’action. La dernière manche de chaque jeu compte triple, certaines comptent double, et un des derniers reçoit un gage.
 - **Dessine et devine** et **L’Imposteur** : dessin au doigt affiché sur la télé, et mot secret différent à démasquer.
 - Emojis : [Fluent Emoji 3D](https://github.com/microsoft/fluentui-emoji) de Microsoft (licence MIT, `public/emoji`) sur les appareils non Apple ; iPhone, iPad et Mac gardent leurs emojis.
+- **Film en emojis**, **Anagramme**, **L’intrus** et **Réflexe** : quinze jeux au total.
 - **Réactions** : chaque joueur peut envoyer des emojis et des bruitages (soundboard de 24 sons) sur la télé.
 - **Mode 18+** : case à cocher avant de lancer ; ajoute des questions entre adultes aux quatre premiers jeux.
 - Jeux à majorité : il faut au moins 2 voix, et les ex æquo comptent tous.

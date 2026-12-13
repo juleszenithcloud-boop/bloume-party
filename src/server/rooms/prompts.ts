@@ -1,5 +1,8 @@
 import bombe from "@/data/bombe.json";
+import anagramme from "@/data/anagramme.json";
 import dessin from "@/data/dessin.json";
+import emoji from "@/data/emoji.json";
+import intrus from "@/data/intrus.json";
 import imposteur from "@/data/imposteur.json";
 import estimation from "@/data/estimation.json";
 import jamais from "@/data/jamais.json";
@@ -14,6 +17,15 @@ import { questionText } from "@/shared/question";
 import type { Prompt } from "./types";
 
 const text = (value: string): Prompt => ({ text: value });
+const shuffled = <T>(items: readonly T[]) => items.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+/** Lettres dans le désordre, jamais dans l'ordre d'origine. */
+function scramble(word: string): string {
+  const letters = [...word.toUpperCase()];
+  let mixed = letters.join("");
+  for (let i = 0; i < 20 && mixed === letters.join(""); i++) mixed = shuffled(letters).join("");
+  return mixed;
+}
 
 /** Toutes les manches possibles d'un jeu. Le mode 18+ ajoute les questions adultes. */
 export function promptsFor(type: GameType, adult: boolean): Prompt[] {
@@ -29,6 +41,18 @@ export function promptsFor(type: GameType, adult: boolean): Prompt[] {
       return dessin.map((secret) => ({ text: "Devinez le dessin !", secret }));
     case "imposteur":
       return (imposteur as [string, string][]).map(([secret, decoy]) => ({ text: "Chacun dit un mot sur le sien… puis votez contre l’imposteur.", secret, decoy }));
+    case "emoji":
+      return (emoji as [string, string][]).map(([clue, secret]) => ({ text: clue, secret }));
+    case "anagramme":
+      return anagramme.map((secret) => ({ text: scramble(secret).split("").join(" "), secret }));
+    case "intrus":
+      // Le dernier mot de chaque ligne est l'intrus.
+      return intrus.map((words) => {
+        const options = shuffled(words);
+        return { text: "Trouve l’intrus !", options, correct: options.indexOf(words[3]!) };
+      });
+    case "reflexe":
+      return Array.from({ length: 5 }, () => text("Tape dès que c’est vert !"));
     case "bombe":
       return bombe.map(text);
     case "tape":
