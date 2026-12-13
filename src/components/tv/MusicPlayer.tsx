@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -126,7 +127,7 @@ export function MusicPlayer({ current, canPlay, send, autoSound = false }: { cur
                 else setSound(true);
               }}
             >
-              🔊 Activer le son
+              <E>🔊 Activer le son</E>
             </Button>
           </div>
         )}

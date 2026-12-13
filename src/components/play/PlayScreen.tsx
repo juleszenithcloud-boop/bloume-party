@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { HomeLink, Notice, Screen } from "@/components/common";
@@ -55,12 +56,12 @@ export function PlayScreen({ code }: { code: string }) {
     <main className="mx-auto max-w-md pb-24">
       <Notice text={notice} />
       <header className="flex items-center gap-3 p-4">
-        <span className="text-4xl">{me.avatar}</span>
+        <span className="text-4xl"><E>{me.avatar}</E></span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xl font-bold">{me.pseudo}</p>
           <p className="text-sm text-muted-foreground">
             Salon {code}
-            {view.isHost && " · 👑 Hôte"}
+            {view.isHost && <E> · 👑 Hôte</E>}
           </p>
         </div>
         <p className="text-right text-2xl font-black text-pink">{me.score} {me.score > 1 ? "pts" : "pt"}</p>
@@ -96,7 +97,7 @@ export function PlayScreen({ code }: { code: string }) {
         <TabsList className="fixed inset-x-0 bottom-0 z-40 mx-auto h-20! w-full max-w-md rounded-none border-t blurred p-2">
           {[["music", "🎵", "Musique"], ["game", "🎲", "Jeux"], ["sounds", "🔊", "Sons"], ["ranking", "🏆", "Scores"]].map(([value, icon, label]) => (
             <TabsTrigger key={value} value={value!} className="h-full flex-col gap-0 text-base data-[state=active]:bg-transparent! data-[state=active]:text-pink! border-0! shadow-none!">
-              <span aria-hidden className="text-xl">{icon}</span>
+              <span aria-hidden className="text-xl"><E>{icon}</E></span>
               {label}
             </TabsTrigger>
           ))}

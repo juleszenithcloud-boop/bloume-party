@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import type { Send } from "@/lib/client";
 import { REACTIONS } from "@/shared/games";
 
@@ -9,7 +10,7 @@ export function Reactions({ send }: { send: Send }) {
   return (
     <div className="grid grid-cols-5 justify-items-center gap-2 px-4 pb-3">
       {REACTIONS.map((emoji) => (
-        <button key={emoji} type="button" aria-label={`Réaction ${emoji}`} className={button} onClick={() => send("fx:send", { emoji })}>{emoji}</button>
+        <button key={emoji} type="button" aria-label={`Réaction ${emoji}`} className={button} onClick={() => send("fx:send", { emoji })}><E>{emoji}</E></button>
       ))}
     </div>
   );

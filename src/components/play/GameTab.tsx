@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmButton } from "@/components/common";
 import { GamePicker } from "@/components/GamePicker";
@@ -23,7 +24,7 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
   if (game.myAnswer) {
     return (
       <Card className="animate-pop items-center p-6 text-center">
-        <p className="text-2xl font-black">✅ C’est enregistré</p>
+        <p className="text-2xl font-black"><E>✅ C’est enregistré</E></p>
         <p className="text-muted-foreground">Regarde la télé !</p>
       </Card>
     );
@@ -64,8 +65,8 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
           className={cn("h-auto min-h-20 rounded-2xl text-lg whitespace-normal", people && "flex-col gap-1 text-base")}
           onClick={() => answer(c.id)}
         >
-          {c.avatar && <span className="text-3xl">{c.avatar}</span>}
-          <span className="max-w-full break-words">{c.label}</span>
+          {c.avatar && <span className="text-3xl"><E>{c.avatar}</E></span>}
+          <span className="max-w-full break-words"><E>{c.label}</E></span>
         </Button>
       ))}
     </div>
@@ -141,11 +142,11 @@ function DrawPad({ game, send }: { game: GameView; send: Send }) {
 function Bomb({ view, game, send }: { view: RoomView; game: GameView; send: Send }) {
   const holder = view.players.find((p) => p.id === game.holder);
   if (game.holder !== view.me) {
-    return <p className="text-center text-xl">{holder?.avatar} {holder?.pseudo} a la bombe… 😰</p>;
+    return <p className="text-center text-xl"><E>{`${holder?.avatar} ${holder?.pseudo} a la bombe… 😰`}</E></p>;
   }
   return (
     <Button size="lg" className="h-48 animate-pulse rounded-3xl bg-destructive text-3xl font-black whitespace-normal" onClick={() => send("game:answer", { round: game.round, value: "pass" })}>
-      💣 Dis un mot, puis PASSE !
+      <E>💣 Dis un mot, puis PASSE !</E>
     </Button>
   );
 }
@@ -171,7 +172,7 @@ function Tapper({ game, send }: { game: GameView; send: Send }) {
         setCount((c) => c + 1);
       }}
     >
-      👆 {count}
+      <E>👆</E> {count}
     </button>
   );
 }
@@ -185,7 +186,7 @@ function Question({ view, game, send }: { view: RoomView; game: GameView; send: 
       </p>
       <p className="text-center text-xl font-bold">{game.prompt}</p>
       {game.phase === "vote" && <p className="text-center font-semibold text-pink">Vote pour la meilleure !</p>}
-      {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink">⚡ Points ×{game.multiplier} !</p>}
+      {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
       {game.type === "imposteur" && <p className="rounded-2xl bg-card p-4 text-center text-lg">Ton mot secret : <span className="block text-3xl font-black text-pink">{game.secret}</span></p>}
       {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
     </div>
@@ -198,16 +199,16 @@ function Outcome({ view, game }: { view: RoomView; game: GameView }) {
     const place = game.scores.filter((s) => s.points > mine).length + 1;
     return (
       <Card className="animate-pop items-center p-6 text-center">
-        <p className="text-6xl">{["🥇", "🥈", "🥉"][place - 1] ?? "🎉"}</p>
+        <p className="text-6xl"><E>{["🥇", "🥈", "🥉"][place - 1] ?? "🎉"}</E></p>
         <p className="text-2xl font-black">Partie terminée !</p>
         <p>Tu finis {place === 1 ? "1er" : `${place}e`}.</p>
-        {game.gage && <p className="font-bold text-pink">Gage pour {game.gage.pseudo} : {game.gage.text}</p>}
+        {game.gage && <p className="font-bold text-pink">Gage pour {game.gage.pseudo} : <E>{game.gage.text}</E></p>}
       </Card>
     );
   }
   return (
     <Card className="animate-pop items-center p-6 text-center">
-      <p className="text-5xl">{game.myGain ? "🎯" : "🙃"}</p>
+      <p className="text-5xl"><E>{game.myGain ? "🎯" : "🙃"}</E></p>
       <p className="text-2xl font-black">{game.myGain ? `+${game.myGain} ${game.myGain > 1 ? "points" : "point"} !` : "Pas de point"}</p>
       <p className="text-muted-foreground">Le détail est sur la télé.</p>
     </Card>
@@ -222,7 +223,7 @@ export function GameTab({ view, send }: { view: RoomView; send: Send }) {
       <GamePicker view={view} send={send} />
     ) : (
       <div className="flex flex-col gap-3 text-center">
-        <p className="text-2xl font-black">🎲 {Object.keys(GAMES).length} jeux disponibles</p>
+        <p className="text-2xl font-black"><E>🎲</E> {Object.keys(GAMES).length} jeux disponibles</p>
         <p className="text-muted-foreground">L’hôte choisit, prépare-toi !</p>
       </div>
     );

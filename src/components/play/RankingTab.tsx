@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import { ConfirmButton } from "@/components/common";
 import { Card } from "@/components/ui/card";
 import type { Send } from "@/lib/client";
@@ -15,9 +16,9 @@ export function RankingTab({ view, send, onLeave }: { view: RoomView; send: Send
             <Card className="gap-2 p-3">
               <div className="flex items-center gap-3">
                 <span className="w-6 font-black text-muted-foreground">{ranked.filter((x) => x.score > p.score).length + 1}</span>
-                <span className="text-2xl">{p.avatar}</span>
+                <span className="text-2xl"><E>{p.avatar}</E></span>
                 <span className="min-w-0 flex-1 truncate font-semibold">
-                  {p.pseudo} {p.isHost && "👑"} {!p.connected && <span className="text-sm text-muted-foreground">(absent)</span>}
+                  {p.pseudo} {p.isHost && <E>👑</E>} {!p.connected && <span className="text-sm text-muted-foreground">(absent)</span>}
                 </span>
                 <span className="font-black">{p.score}</span>
               </div>

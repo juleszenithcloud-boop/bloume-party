@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,7 +19,7 @@ function VoteButton({ track, value, send }: { track: TrackView; value: 1 | -1; s
       className="h-12 min-w-16 text-lg"
       onClick={() => send("music:vote", { trackId: track.id, value: active ? 0 : value })}
     >
-      {value === 1 ? `👍 ${track.up}` : `👎 ${track.down}`}
+      <E>{value === 1 ? `👍 ${track.up}` : `👎 ${track.down}`}</E>
     </Button>
   );
 }
@@ -52,7 +53,7 @@ export function MusicTab({ view, send }: { view: RoomView; send: Send }) {
           <p className="text-sm font-semibold text-pink">En cours · {view.current.addedByName}</p>
           <p className="font-bold">{view.current.title}</p>
           {view.isHost && (
-            <Button variant="outline" onClick={() => send("music:skip", { trackId: view.current!.id })}>⏭ Passer</Button>
+            <Button variant="outline" onClick={() => send("music:skip", { trackId: view.current!.id })}><E>⏭ Passer</E></Button>
           )}
         </Card>
       )}

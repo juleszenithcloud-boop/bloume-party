@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { useCountdown } from "@/lib/client";
@@ -15,10 +16,10 @@ export function GameBoard({ view, game }: { view: RoomView; game: GameView }) {
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-[3vh] text-center">
       <p className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-semibold text-muted-foreground">
-        {GAMES[game.type].icon} {GAMES[game.type].name} · Manche {game.round}/{game.totalRounds} {game.adult && "🌶️"}
+        <E>{GAMES[game.type].icon}</E> {GAMES[game.type].name} · Manche {game.round}/{game.totalRounds} {game.adult && <E>🌶️</E>}
       </p>
       <h1 className="neon max-w-[24ch] text-[clamp(1.8rem,3.6vw,4.5rem)] leading-tight font-black text-balance">{game.prompt}</h1>
-      {game.multiplier > 1 && <p className="animate-pop text-[clamp(1.8rem,3vw,4rem)] font-black text-pink">⚡ Points ×{game.multiplier} !</p>}
+      {game.multiplier > 1 && <p className="animate-pop text-[clamp(1.8rem,3vw,4rem)] font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
       {open && game.type === "bombe" ? <BombBoard view={view} game={game} /> : open && game.type === "tape" ? <TapBoard game={game} /> : open && game.type === "dessin" ? <DrawBoard view={view} game={game} /> : open ? <Waiting key={`${game.round}-${game.phase}`} game={game} total={view.players.length} /> : <Reveal game={game} />}
     </div>
   );
@@ -32,7 +33,7 @@ function Waiting({ game, total }: { game: GameView; total: number }) {
       {shown.length > 0 && (
         <ul className="grid w-full max-w-5xl grid-cols-2 gap-3">
           {shown.map((c) => (
-            <li key={c.id} className="rounded-2xl border-2 bg-card p-3 text-[clamp(1.2rem,2vw,2.6rem)] font-bold break-words">{c.label}</li>
+            <li key={c.id} className="rounded-2xl border-2 bg-card p-3 text-[clamp(1.2rem,2vw,2.6rem)] font-bold break-words"><E>{c.label}</E></li>
           ))}
         </ul>
       )}
@@ -49,7 +50,7 @@ function DrawBoard({ view, game }: { view: RoomView; game: GameView }) {
   const drawer = view.players.find((p) => p.id === game.holder);
   return (
     <>
-      <p className="text-[clamp(1.2rem,2vw,2.6rem)] font-bold">{drawer?.avatar} {drawer?.pseudo} dessine · {seconds} s · {game.answered.length} trouvé(s)</p>
+      <p className="text-[clamp(1.2rem,2vw,2.6rem)] font-bold"><E>{drawer?.avatar}</E> {drawer?.pseudo} dessine · {seconds} s · {game.answered.length} trouvé(s)</p>
       <Drawing strokes={game.strokes} className="aspect-square h-[55vh] max-w-full rounded-3xl bg-white" />
     </>
   );
@@ -59,8 +60,8 @@ function BombBoard({ view, game }: { view: RoomView; game: GameView }) {
   const holder = view.players.find((p) => p.id === game.holder);
   return (
     <>
-      <p className="animate-pulse text-[10vw] leading-none">💣</p>
-      <p key={game.holder} className="animate-pop text-[clamp(2rem,4vw,5rem)] font-black">{holder?.avatar} {holder?.pseudo}</p>
+      <p className="animate-pulse text-[10vw] leading-none"><E>💣</E></p>
+      <p key={game.holder} className="animate-pop text-[clamp(2rem,4vw,5rem)] font-black"><E>{holder?.avatar}</E> {holder?.pseudo}</p>
     </>
   );
 }
@@ -74,7 +75,7 @@ function TapBoard({ game }: { game: GameView }) {
       <ul className="flex w-full max-w-4xl flex-col gap-2">
         {game.results.map((r) => (
           <li key={r.id} className="flex items-center gap-3 text-2xl font-bold">
-            <span className="w-48 truncate text-right">{r.avatar} {r.label}</span>
+            <span className="w-48 truncate text-right"><E>{r.avatar}</E> {r.label}</span>
             <span className="h-8 rounded-full bg-pink transition-all" style={{ width: `${(Number(r.detail) / best) * 60}%` }} />
             <span>{r.detail}</span>
           </li>
@@ -96,15 +97,15 @@ function Reveal({ game }: { game: GameView }) {
       {game.solution && <p className="animate-pop text-[clamp(2rem,4vw,5rem)] font-black text-pink">{game.solution}</p>}
       {majority && winners === 0 && <p className="text-[clamp(1.4rem,2.4vw,3rem)] font-bold">Pas de majorité, aucun point !</p>}
       {majority && winners > 1 && <p className="text-[clamp(1.4rem,2.4vw,3rem)] font-bold">Égalité !</p>}
-      {game.results.length === 0 && <p className="text-[clamp(1.4rem,2.4vw,3rem)] font-bold">Personne n’a répondu 🙈</p>}
+      {game.results.length === 0 && <p className="text-[clamp(1.4rem,2.4vw,3rem)] font-bold"><E>Personne n’a répondu 🙈</E></p>}
       <ul className="flex flex-wrap justify-center gap-4">
         {game.results.map((r, i) => (
           <li key={r.id} style={{ animationDelay: `${Math.min(game.results.length - 1 - i, 8) * 0.3}s` }} className="animate-pop">
             <Card className={cn("max-w-[24rem] min-w-44 items-center gap-1 p-4", r.win && "border-2 border-pink")}>
-              {r.avatar && <span className="text-[clamp(2.5rem,4vw,5rem)] leading-none">{r.avatar}</span>}
-              <span className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-black break-words">{r.label}</span>
+              {r.avatar && <span className="text-[clamp(2.5rem,4vw,5rem)] leading-none"><E>{r.avatar}</E></span>}
+              <span className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-black break-words"><E>{r.label}</E></span>
               {r.detail && <span className="text-[clamp(1.1rem,1.5vw,1.9rem)] text-muted-foreground">{r.detail}</span>}
-              {!["estimation", "bombe", "tape", "dessin"].includes(game.type) && <span className="text-xl">{r.voters.join(" ") || "—"}</span>}
+              {!["estimation", "bombe", "tape", "dessin"].includes(game.type) && <span className="text-xl"><E>{r.voters.join(" ") || "—"}</E></span>}
             </Card>
           </li>
         ))}
@@ -120,10 +121,10 @@ function Podium({ game }: { game: GameView }) {
   const rest = game.scores.filter((s) => rank(s.points) > 3);
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-[3vh] text-center">
-      <h1 className="neon text-[clamp(2.5rem,5vw,6rem)] font-black">🏆 Podium</h1>
+      <h1 className="neon text-[clamp(2.5rem,5vw,6rem)] font-black"><E>🏆 Podium</E></h1>
       {game.gage && (
         <p className="animate-pop rounded-2xl border-2 border-pink bg-card p-4 text-[clamp(1.3rem,2.2vw,3rem)] font-bold">
-          😈 Gage pour {game.gage.avatar} {game.gage.pseudo} : {game.gage.text}
+          <E>😈</E> Gage pour <E>{game.gage.avatar}</E> {game.gage.pseudo} : <E>{game.gage.text}</E>
         </p>
       )}
       <div className="flex items-end justify-center gap-4">
@@ -131,18 +132,18 @@ function Podium({ game }: { game: GameView }) {
           <div key={place} style={{ animationDelay: `${(3 - place) * 0.6}s` }} className="animate-pop flex w-[16vw] min-w-24 flex-col items-center gap-2">
             {players.map((p) => (
               <p key={p.playerId} className="text-[clamp(1.2rem,2vw,2.5rem)] font-bold">
-                {p.avatar} {p.pseudo}
+                <E>{p.avatar}</E> {p.pseudo}
                 <br />
                 <span className="text-pink">{p.points} {p.points > 1 ? "pts" : "pt"}</span>
               </p>
             ))}
             <div className={cn("w-full rounded-t-2xl bg-primary pt-2 text-5xl", place === 1 ? "h-[20vh]" : place === 2 ? "h-[13vh]" : "h-[8vh]")}>
-              {["🥇", "🥈", "🥉"][place - 1]}
+              <E>{["🥇", "🥈", "🥉"][place - 1]}</E>
             </div>
           </div>
         ))}
       </div>
-      {rest.length > 0 && <p className="text-[clamp(1rem,1.4vw,1.8rem)] text-muted-foreground">{rest.map((p) => `${p.avatar} ${p.pseudo} ${p.points}`).join(" · ")}</p>}
+      {rest.length > 0 && <p className="text-[clamp(1rem,1.4vw,1.8rem)] text-muted-foreground"><E>{rest.map((p) => `${p.avatar} ${p.pseudo} ${p.points}`).join(" · ")}</E></p>}
     </div>
   );
 }

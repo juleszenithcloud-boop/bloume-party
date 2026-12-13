@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import { useState } from "react";
 import { ConfirmButton, HomeLink, Notice, Screen } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -98,11 +99,11 @@ function Lobby({ view, send }: { view: RoomView; send: Send }) {
 function PlayerChip({ player: p, voted }: { player: PlayerView; voted?: boolean }) {
   return (
     <li className={cn("animate-pop flex items-center gap-2 rounded-2xl border-2 bg-card px-4 py-2 text-[clamp(1.2rem,1.8vw,2.2rem)] font-bold", voted && "border-pink", !p.connected && "opacity-45")}>
-      <span>{p.avatar}</span>
+      <span><E>{p.avatar}</E></span>
       <span>{p.pseudo}</span>
-      {p.isHost && <span aria-label="hôte">👑</span>}
-      {voted && <span aria-label="a répondu">✓</span>}
-      {!p.connected && <span aria-label="absent">💤</span>}
+      {p.isHost && <span aria-label="hôte"><E>👑</E></span>}
+      {voted && <span aria-label="a répondu"><E>✓</E></span>}
+      {!p.connected && <span aria-label="absent"><E>💤</E></span>}
     </li>
   );
 }
@@ -124,7 +125,7 @@ function HostBar({ view, send }: { view: RoomView; send: Send }) {
         <ul className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
           {view.players.map((p) => (
             <li key={p.id} className="flex items-center gap-2 rounded-xl border bg-card p-2">
-              <span>{p.avatar} {p.pseudo}</span>
+              <span><E>{p.avatar}</E> {p.pseudo}</span>
               <ConfirmButton onConfirm={() => void send("host:kick", { playerId: p.id })}>Expulser</ConfirmButton>
               {!p.isHost && <ConfirmButton onConfirm={() => void send("host:setHost", { playerId: p.id })}>Nommer hôte</ConfirmButton>}
             </li>
@@ -137,8 +138,8 @@ function HostBar({ view, send }: { view: RoomView; send: Send }) {
           <Button variant="outline" onClick={() => send("game:next", {})}>{game.phase === "reveal" ? "Continuer" : "Terminer"}</Button>
         )}
         {game && <ConfirmButton onConfirm={() => void send("game:stop", {})}>{game.phase === "podium" ? "Autre jeu" : "Arrêter le jeu"}</ConfirmButton>}
-        {view.current && <Button variant="outline" onClick={() => send("music:skip", { trackId: view.current!.id })}>⏭ Passer le titre</Button>}
-        <Button variant="outline" aria-expanded={manage} onClick={() => setManage(!manage)}>👥 Joueurs</Button>
+        {view.current && <Button variant="outline" onClick={() => send("music:skip", { trackId: view.current!.id })}><E>⏭ Passer le titre</E></Button>}
+        <Button variant="outline" aria-expanded={manage} onClick={() => setManage(!manage)}><E>👥 Joueurs</E></Button>
         <ConfirmButton onConfirm={() => void send("host:close", {})}>Fermer le salon</ConfirmButton>
       </div>
     </div>

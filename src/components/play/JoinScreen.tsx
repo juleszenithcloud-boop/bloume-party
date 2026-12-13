@@ -1,5 +1,6 @@
 "use client";
 
+import { E } from "@/components/E";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { io } from "socket.io-client";
@@ -99,7 +100,7 @@ export function JoinScreen({ code }: { code: string }) {
                 onClick={() => setAvatar(a)}
                 className={cn("aspect-square min-h-11 rounded-xl border-2 bg-card text-2xl transition-transform", a === avatar && "scale-110 border-pink bg-muted")}
               >
-                {a}
+                <E>{a}</E>
               </button>
             ))}
           </div>
