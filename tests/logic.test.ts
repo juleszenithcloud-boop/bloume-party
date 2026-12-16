@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { questionText } from "@/shared/question";
 import { clientIp, joinBaseUrl, publicBaseUrl } from "@/server/net";
 import { RateLimiter } from "@/server/rateLimit";
-import { advance, answer, majority, nextRound, shuffle, startGame, tick } from "@/server/rooms/game";
+import { advance, answer, majority, nextRound, normalize, shuffle, startGame, tick } from "@/server/rooms/game";
 import { drawPrompts, promptsFor } from "@/server/rooms/prompts";
 import { GAME_TYPES, GAMES } from "@/shared/games";
 import { addTrack, finishTrack, voteTrack } from "@/server/rooms/music";
@@ -342,4 +342,11 @@ describe("nouveaux jeux", () => {
     tick(room, 2);
     expect(players.map((p) => p.score)).toEqual([2, 2, 1]);
   });
+});
+
+it("ignore l’article sans amputer le mot", () => {
+  expect(normalize("Lapin")).toBe("lapin");
+  expect(normalize("Le Lapin")).toBe("lapin");
+  expect(normalize("L’été")).toBe("ete");
+  expect(normalize("Desert")).toBe("desert");
 });

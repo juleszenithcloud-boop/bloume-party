@@ -56,7 +56,7 @@ function assignRole(room: Room): void {
 
 /** Ignore majuscules, accents, tirets et articles pour comparer une proposition. */
 export const normalize = (value: string) =>
-  value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/^\s*(le|la|les|un|une|des|l['’])\s*/, "").replace(/[^a-z0-9]/g, "");
+  value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/^\s*(?:(?:le|la|les|un|une|des)\s+|l['’]\s*)/, "").replace(/[^a-z0-9]/g, "");
 
 const MAX_DRAWING = 40_000;
 
@@ -255,7 +255,6 @@ function score(game: Game, players: string[]): void {
     }
     case "petitbac": {
       const letter = normalize(prompt.secret!);
-      // normalize retire les articles : « Lapin » reste « lapin ».
       const word = (answer: string, i: number) => {
         const value = normalize(answer.split("|")[i] ?? "");
         return value.length > 1 && value.startsWith(letter) ? value : "";
