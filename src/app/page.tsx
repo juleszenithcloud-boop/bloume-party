@@ -1,5 +1,6 @@
 "use client";
 
+import { GAMES } from "@/shared/games";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { io } from "socket.io-client";
@@ -52,7 +53,7 @@ export default function Home() {
           </span>
         ))}
         <h1 className="wordmark text-7xl font-black">Bloume<br />Party</h1>
-        <p className="mt-6 text-lg text-muted-foreground">19 jeux, de la musique et zéro pitié.</p>
+        <p className="mt-6 text-lg text-muted-foreground">{Object.keys(GAMES).length} jeux, de la musique et zéro pitié.</p>
       </div>
       <Button size="lg" className="h-16 text-xl font-bold" onClick={create} disabled={busy}>
         Créer un salon

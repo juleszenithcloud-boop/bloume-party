@@ -31,7 +31,7 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
       </Card>
     );
   }
-  const writing = game.phase === "question" && (game.type === "punchline" || game.type === "menteur" || game.type === "estimation" || guessing);
+  const writing = game.phase === "question" && (game.type === "punchline" || game.type === "menteur" || game.type === "auteur" || game.type === "estimation" || guessing);
   if (writing) {
     const number = game.type === "estimation";
     return (
@@ -49,14 +49,14 @@ function Answer({ game, send }: { game: GameView; send: Send }) {
           maxLength={ANSWER_MAX}
           autoComplete="off"
           aria-label="Ta réponse"
-          placeholder={number ? "Ton nombre" : guessing ? "C’est quoi ?" : game.type === "menteur" ? "Ton mensonge" : "Ta réplique"}
+          placeholder={number ? "Ton nombre" : guessing ? "C’est quoi ?" : game.type === "menteur" ? "Ton mensonge" : game.type === "auteur" ? "Ta réponse" : "Ta réplique"}
           className="h-16 text-center text-xl md:text-xl"
         />
         <Button size="lg" type="submit" disabled={!text.trim()}>Envoyer</Button>
       </form>
     );
   }
-  if (game.choices.length === 0) return <p className="text-center text-muted-foreground">Patiente, les autres votent…</p>;
+  if (game.choices.length === 0) return <p className="text-center text-muted-foreground">{game.type === "actionverite" ? (game.phase === "vote" ? "À toi de jouer !" : "Ce n’est pas ton tour, regarde la télé.") : "Patiente, les autres votent…"}</p>;
   const people = game.type === "susceptible" || game.type === "imposteur";
   return (
     <div className={cn("grid gap-3", people && "grid-cols-2")}>
@@ -240,6 +240,19 @@ function Tapper({ game, send }: { game: GameView; send: Send }) {
   );
 }
 
+/** Mot interdit : seul l'orateur voit le mot et ce qu'il ne doit pas dire. */
+function Taboo({ secret }: { secret: string | null }) {
+  const [word, forbidden = ""] = (secret ?? "").split("|");
+  return (
+    <Card className="items-center p-5 text-center">
+      <p>Fais deviner :</p>
+      <p className="text-4xl font-black text-pink">{word}</p>
+      <p>Sans dire :</p>
+      <p className="text-xl font-bold line-through">{forbidden}</p>
+    </Card>
+  );
+}
+
 function Question({ view, game, send }: { view: RoomView; game: GameView; send: Send }) {
   const seconds = useCountdown(game.remainingMs);
   return (
@@ -248,10 +261,10 @@ function Question({ view, game, send }: { view: RoomView; game: GameView; send: 
         Manche {game.round}/{game.totalRounds}{game.type !== "bombe" && game.type !== "reflexe" && ` · ${seconds} s`}
       </p>
       <p style={{ backgroundImage: GAME_COLORS[game.type] }} className="tile rise rounded-3xl p-5 text-center text-2xl font-black text-balance"><E>{game.prompt}</E></p>
-      {game.phase === "vote" && <p className="text-center font-semibold text-pink">{game.type === "menteur" ? "Trouve la vérité !" : "Vote pour la meilleure !"}</p>}
+      {game.phase === "vote" && <p className="text-center font-semibold text-pink">{game.type === "menteur" ? "Trouve la vérité !" : game.type === "auteur" ? "Qui a écrit ça ?" : game.type === "actionverite" ? "C’est réussi ?" : "Vote pour la meilleure !"}</p>}
       {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
       {game.type === "imposteur" && <p className="rounded-2xl bg-card p-4 text-center text-lg">Ton mot secret : <span className="block text-3xl font-black text-pink">{game.secret}</span></p>}
-      {game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "petitbac" ? <Bac game={game} send={send} /> : game.type === "onde" ? <Dial game={game} send={send} /> : game.type === "reflexe" ? <Reflex game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
+      {game.type === "tabou" && game.holder === view.me ? <Taboo secret={game.secret} /> : game.type === "dessin" && game.holder === view.me ? <DrawPad game={game} send={send} /> : game.type === "petitbac" ? <Bac game={game} send={send} /> : game.type === "onde" ? <Dial game={game} send={send} /> : game.type === "reflexe" ? <Reflex game={game} send={send} /> : game.type === "bombe" ? <Bomb view={view} game={game} send={send} /> : game.type === "tape" ? <Tapper game={game} send={send} /> : <Answer game={game} send={send} />}
     </div>
   );
 }

@@ -65,6 +65,7 @@ $env:PUBLIC_URL="192.168.1.20"; npm run dev
 - **Dessine et devine** et **L’Imposteur** : dessin au doigt affiché sur la télé, et mot secret différent à démasquer.
 - Emojis : [Fluent Emoji 3D](https://github.com/microsoft/fluentui-emoji) de Microsoft (licence MIT, `public/emoji`) sur les appareils non Apple ; iPhone, iPad et Mac gardent leurs emojis.
 - **Film en emojis**, **Anagramme**, **L’intrus** et **Réflexe** : quinze jeux.
+- **Action ou Vérité**, **Mot interdit** et **Qui a écrit ça ?**.
 - **Même longueur d’onde** (curseur) et **Duel en équipes**, activable sur tous les jeux.
 - **Le Menteur** (inventer de fausses réponses) et **Petit Bac**.
 - **Blind test** : la télé joue un extrait YouTube masqué, les téléphones choisissent parmi 4 titres (liste dans `src/data/blindtest.json`).

@@ -1,10 +1,10 @@
 import type { SoundName } from "./sounds";
 
-export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur", "emoji", "anagramme", "intrus", "reflexe", "blindtest", "onde", "menteur", "petitbac"] as const;
+export const GAME_TYPES = ["susceptible", "prefer", "quiz", "vraifaux", "jamais", "estimation", "punchline", "bombe", "tape", "dessin", "imposteur", "emoji", "anagramme", "intrus", "reflexe", "blindtest", "onde", "menteur", "petitbac", "actionverite", "tabou", "auteur"] as const;
 export type GameType = (typeof GAME_TYPES)[number];
 
 /** Jeux où l’on tape la réponse jusqu’à trouver. */
-export const isGuessing = (type: GameType) => type === "dessin" || type === "emoji" || type === "anagramme";
+export const isGuessing = (type: GameType) => type === "dessin" || type === "tabou" || type === "emoji" || type === "anagramme";
 
 export const BAC_CATEGORIES = ["Prénom", "Animal", "Pays ou ville", "Aliment"];
 
@@ -19,6 +19,9 @@ export const GAMES: Record<GameType, { icon: string; name: string; rule: string;
   onde: { icon: "📡", name: "Même longueur d’onde", rule: "Un joueur connaît la position et donne un indice à voix haute. Placez le curseur !", rounds: 6, adult: false },
   menteur: { icon: "🤥", name: "Le Menteur", rule: "Invente une fausse réponse, puis trouve la vraie. 2 points pour la vérité, 1 par joueur piégé.", rounds: 6, adult: false },
   petitbac: { icon: "📝", name: "Petit Bac", rule: "Une lettre, 4 catégories. 2 points par mot unique, 1 s’il est en double.", rounds: 5, adult: false },
+  actionverite: { icon: "🔥", name: "Action ou Vérité", rule: "Chacun son tour. Les autres jugent si c’est réussi.", rounds: 10, adult: true },
+  tabou: { icon: "🚫", name: "Mot interdit", rule: "Fais deviner ton mot à voix haute sans dire les mots interdits.", rounds: 8, adult: false },
+  auteur: { icon: "✍️", name: "Qui a écrit ça ?", rule: "Tout le monde répond, puis devinez l’auteur d’une réponse.", rounds: 6, adult: false },
   emoji: { icon: "🎬", name: "Film en emojis", rule: "Trouve le film. 2 points au plus rapide.", rounds: 8, adult: false },
   anagramme: { icon: "🔤", name: "Anagramme", rule: "Remets les lettres dans l’ordre. 2 points au plus rapide.", rounds: 8, adult: false },
   intrus: { icon: "🔎", name: "L’intrus", rule: "1 point si tu trouves celui qui ne va pas.", rounds: 10, adult: false },

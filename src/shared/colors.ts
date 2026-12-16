@@ -20,5 +20,8 @@ export const GAME_COLORS: Record<GameType, string> = {
   blindtest: "linear-gradient(135deg,#ff0844,#7b2ff7)",
   onde: "linear-gradient(135deg,#1a5fd0,#6a11cb)",
   menteur: "linear-gradient(135deg,#11806a,#3d2a8c)",
+  actionverite: "linear-gradient(135deg,#d6249f,#7b2ff7)",
+  tabou: "linear-gradient(135deg,#b3261e,#3b1d60)",
+  auteur: "linear-gradient(135deg,#00687a,#2b32b2)",
   petitbac: "linear-gradient(135deg,#d35400,#8e2453)",
 };

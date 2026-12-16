@@ -186,6 +186,7 @@ describe("jeux", () => {
         expect(room.game!.totalRounds).toBe(GAMES[type].rounds);
         for (let i = 0; i < GAMES[type].rounds; i++) {
           advance(room, 0);
+          if (room.game!.phase === "vote") advance(room, 0);
           nextRound(room, 0);
         }
         expect(room.game!.phase).toBe("podium");
@@ -295,5 +296,50 @@ describe("jeux d'action", () => {
     advance(room, 0);
     nextRound(room, 0);
     expect(roomView(room, null, false, 0).game!.gage!.text).toBeTruthy();
+  });
+});
+
+describe("nouveaux jeux", () => {
+  it("action ou vérité : le joueur choisit, les autres jugent", () => {
+    const { room, ids, players } = party();
+    startGame(room, "actionverite", false, 0);
+    expect(() => answer(room, ids[1]!, 1, "0", 1)).toThrow();
+    answer(room, ids[0]!, 1, "0", 1);
+    tick(room, 2);
+    expect(room.game!.phase).toBe("vote");
+    expect(() => answer(room, ids[0]!, 1, "oui", 3)).toThrow();
+    answer(room, ids[1]!, 1, "oui", 3);
+    answer(room, ids[2]!, 1, "oui", 3);
+    tick(room, 4);
+    expect(players.map((p) => p.score)).toEqual([3, 0, 0]);
+  });
+
+  it("qui a écrit ça : l'auteur reste caché, puis les points tombent", () => {
+    const { room, ids, players } = party();
+    startGame(room, "auteur", false, 0);
+    ids.forEach((id, i) => answer(room, id, 1, `réponse ${i}`, 1));
+    tick(room, 2);
+    const author = room.game!.holder!;
+    expect(roomView(room, ids[0]!, false, 2).game!.holder).toBeNull();
+    const [found, fooled] = ids.filter((id) => id !== author);
+    answer(room, found!, 1, author, 3);
+    answer(room, fooled!, 1, found!, 3);
+    answer(room, author, 1, author, 3);
+    tick(room, 4);
+    expect(players.find((p) => p.id === author)!.score).toBe(1);
+    expect(players.find((p) => p.id === found)!.score).toBe(1);
+  });
+
+  it("mot interdit : seul l'orateur voit le mot", () => {
+    const { room, ids, players } = party();
+    startGame(room, "tabou", false, 0);
+    const word = room.game!.prompts[0]!.secret!;
+    expect(roomView(room, ids[0]!, false, 0).game!.secret).toContain(word);
+    expect(roomView(room, ids[1]!, false, 0).game!.secret).toBeNull();
+    expect(() => answer(room, ids[0]!, 1, word, 1)).toThrow();
+    answer(room, ids[1]!, 1, word, 1);
+    answer(room, ids[2]!, 1, word, 1);
+    tick(room, 2);
+    expect(players.map((p) => p.score)).toEqual([2, 2, 1]);
   });
 });

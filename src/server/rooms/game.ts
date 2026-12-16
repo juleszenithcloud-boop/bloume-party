@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BOMB_MAX_MS, BOMB_MIN_MS, DRAW_DURATION_MS, IMPOSTOR_DURATION_MS, MIN_PLAYERS_FOR_TEAMS, MIN_PLAYERS_TO_PLAY, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
+import { BOMB_MAX_MS, BOMB_MIN_MS, DRAW_DURATION_MS, IMPOSTOR_DURATION_MS, MIN_PLAYERS_FOR_TEAMS, MIN_PLAYERS_TO_PLAY, PERFORM_DURATION_MS, REVEAL_DURATION_MS, TAP_DURATION_MS, TAPS_PER_SECOND_MAX, VOTE_DURATION_MS, WRITE_DURATION_MS } from "@/shared/constants";
 import { ANSWER_MAX, BAC_CATEGORIES, GAMES, isGuessing, type GameType } from "@/shared/games";
 import gages from "@/data/gages.json";
 import { drawPrompts } from "./prompts";
@@ -19,8 +19,8 @@ function duration(type: GameType): number {
   if (type === "punchline") return WRITE_DURATION_MS;
   if (type === "tape") return TAP_DURATION_MS;
   if (type === "dessin") return DRAW_DURATION_MS;
-  if (type === "menteur" || type === "petitbac") return WRITE_DURATION_MS;
-  if (type === "onde") return 60_000;
+  if (type === "menteur" || type === "petitbac" || type === "auteur") return WRITE_DURATION_MS;
+  if (type === "onde" || type === "tabou") return 60_000;
   if (type === "blindtest") return 30_000;
   if (type === "emoji" || type === "anagramme") return 45_000;
   // Attente secrète avant le feu vert, puis 3 secondes pour taper.
@@ -49,6 +49,9 @@ function assignRole(room: Room): void {
   if (game.type === "bombe") passBomb(room);
   if (game.type === "dessin" || game.type === "onde") game.holder = present[(game.round - 1) % present.length]?.id ?? null;
   if (game.type === "imposteur") game.holder = present.length ? pick(present).id : null;
+  if (game.type === "auteur") game.holder = null;
+  if (game.type === "tabou" || game.type === "actionverite") game.holder = present[(game.round - 1) % present.length]?.id ?? null;
+  if (game.type === "actionverite") game.prompts[game.round - 1]!.text = `${room.players.get(game.holder ?? "")?.pseudo ?? "?"}, action ou vérité ?`;
 }
 
 /** Ignore majuscules, accents, tirets et articles pour comparer une proposition. */
@@ -137,6 +140,7 @@ function parseAnswer(room: Room, game: Game, value: string, playerId: string): s
       if (words.length !== BAC_CATEGORIES.length) throw new RoomError("Réponse invalide.");
       return words.map((w) => w.trim().slice(0, 30)).join("|");
     }
+    case "auteur":
     case "menteur":
     case "punchline": {
       const text = value.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/\s+/g, " ").trim().slice(0, ANSWER_MAX);
@@ -180,6 +184,7 @@ export function answer(room: Room, playerId: string, round: number, value: strin
     return;
   }
   if (game.answers.has(playerId)) throw new RoomError("Tu as déjà répondu.");
+  if (game.type === "actionverite" && game.holder !== playerId) throw new RoomError("Ce n’est pas ton tour.");
   if (game.type === "reflexe") {
     if (game.answers.has(playerId)) throw new RoomError("Tu as déjà tapé.");
     game.answers.set(playerId, now >= game.goAt ? String(Math.round(now - game.goAt)) : "trop tôt");
@@ -187,6 +192,7 @@ export function answer(room: Room, playerId: string, round: number, value: strin
   }
   if (isGuessing(game.type)) {
     if (game.type === "dessin" && game.holder === playerId) throw new RoomError("C’est toi qui dessines !");
+    if (game.type === "tabou" && game.holder === playerId) throw new RoomError("C’est toi qui fais deviner !");
     if (normalize(value) !== normalize(game.prompts[game.round - 1]!.secret!)) throw new RoomError("Raté, essaie encore !");
     game.answers.set(playerId, "trouvé");
     return;
@@ -200,7 +206,10 @@ export function everyoneDone(room: Room): boolean {
   if (!game || game.type === "bombe" || game.type === "tape") return false;
   const present = connected(room);
   if (present.length === 0) return false;
-  if (game.phase === "question") return present.every((p) => game.answers.has(p.id) || ((game.type === "dessin" || game.type === "onde") && p.id === game.holder));
+  if (game.phase === "question") {
+    if (game.type === "actionverite") return game.answers.has(game.holder ?? "");
+    return present.every((p) => game.answers.has(p.id) || ((game.type === "dessin" || game.type === "tabou" || game.type === "onde") && p.id === game.holder));
+  }
   if (game.phase === "vote") {
     return present.every((p) => game.votes.has(p.id) || !game.entries.some((e) => e.authorId !== p.id));
   }
@@ -286,11 +295,31 @@ function score(game: Game, players: string[]): void {
       game.winners = ranked.slice(0, 1).map(([id]) => id);
       break;
     }
+    case "tabou":
     case "dessin": {
       const found = [...game.answers.keys()];
       game.winners = found;
       found.forEach((id, i) => give(id, i === 0 ? 2 : 1));
       if (found.length && game.holder) give(game.holder, 2);
+      break;
+    }
+    case "actionverite": {
+      const counts = countValues(game.votes.values());
+      const success = game.votes.size > 0 && (counts.get("oui") ?? 0) >= (counts.get("non") ?? 0);
+      game.winners = success ? ["oui"] : ["non"];
+      // Une action réussie vaut plus qu'une vérité.
+      if (success && game.holder) give(game.holder, game.answers.get(game.holder) === "0" ? 3 : 2);
+      break;
+    }
+    case "auteur": {
+      const author = game.holder;
+      if (!author || !players.includes(author)) break;
+      game.winners = [author];
+      for (const [voter, target] of game.votes) {
+        if (voter === author) continue;
+        if (target === author) give(voter);
+        else give(author);
+      }
       break;
     }
     case "imposteur": {
@@ -368,6 +397,28 @@ export function advance(room: Room, now: number): void {
     game.deadline = now + VOTE_DURATION_MS;
     return;
   }
+  if (game.phase === "question" && game.type === "actionverite" && game.holder) {
+    const prompt = game.prompts[game.round - 1]!;
+    // Sans réponse à temps, le sort choisit.
+    const chosen = game.answers.get(game.holder) ?? String(Math.floor(Math.random() * 2));
+    game.answers.set(game.holder, chosen);
+    prompt.text = `${room.players.get(game.holder)?.pseudo ?? "?"} — ${chosen === "0" ? "Action" : "Vérité"} : ${prompt.options![Number(chosen)]}`;
+    // Le joueur concerné est l'auteur des deux lignes : il ne peut pas voter pour lui.
+    game.entries = [{ id: "oui", authorId: game.holder, text: "👍 Réussi" }, { id: "non", authorId: game.holder, text: "👎 Raté" }];
+    game.phase = "vote";
+    game.deadline = now + PERFORM_DURATION_MS;
+    return;
+  }
+  if (game.phase === "question" && game.type === "auteur" && game.answers.size >= 1) {
+    const [author, written] = pick([...game.answers]);
+    const prompt = game.prompts[game.round - 1]!;
+    game.holder = author;
+    prompt.text = `${prompt.text} « ${written} »`;
+    game.entries = [...room.players.values()].map((p) => ({ id: p.id, authorId: "", text: p.pseudo }));
+    game.phase = "vote";
+    game.deadline = now + VOTE_DURATION_MS;
+    return;
+  }
   if (game.phase !== "question" && game.phase !== "vote") return;
   score(game, connected(room).map((p) => p.id));
   for (const [playerId, base] of game.gains) {
@@ -429,7 +480,8 @@ export function tick(room: Room, now: number): boolean {
       return true;
     }
     // Le dessinateur ou l'imposteur est parti : la manche s'arrête.
-    const left = (game.type === "dessin" || game.type === "imposteur" || game.type === "onde") && !room.players.has(game.holder ?? "");
+    const hasRole = ["dessin", "imposteur", "onde", "tabou", "actionverite"].includes(game.type) || (game.type === "auteur" && game.phase === "vote");
+    const left = hasRole && !room.players.has(game.holder ?? "");
     if (game.type === "reflexe" && !game.go && now >= game.goAt && now < game.deadline) {
       game.go = true;
       return true;

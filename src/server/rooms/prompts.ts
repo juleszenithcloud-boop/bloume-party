@@ -1,3 +1,6 @@
+import actionverite from "@/data/actionverite.json";
+import auteur from "@/data/auteur.json";
+import tabou from "@/data/tabou.json";
 import bombe from "@/data/bombe.json";
 import blindtest from "@/data/blindtest.json";
 import anagramme from "@/data/anagramme.json";
@@ -40,6 +43,13 @@ export function promptsFor(type: GameType, adult: boolean): Prompt[] {
       return mix(prefer).map((options) => ({ text: "Tu préfères…", options }));
     case "jamais":
       return mix(jamais).map((q) => ({ text: `Je n’ai jamais ${q.replace(/^…\s*/, "")}`, options: ["🙋 J’ai déjà", "😇 Jamais"] }));
+    case "actionverite":
+      // Les deux choix : [action, vérité].
+      return mix(actionverite).map((options) => ({ text: "Action ou Vérité ?", options }));
+    case "tabou":
+      return (tabou as [string, string[]][]).map(([secret, forbidden]) => ({ text: "Devinez le mot !", secret, decoy: forbidden.join(" · ") }));
+    case "auteur":
+      return auteur.map(text);
     case "dessin":
       return dessin.map((secret) => ({ text: "Devinez le dessin !", secret }));
     case "imposteur":

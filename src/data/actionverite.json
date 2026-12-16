@@ -1,0 +1,74 @@
+{
+ "base": [
+  [
+   "Imite un autre joueur jusqu’à ce qu’on le reconnaisse.",
+   "Quel est ton talent le plus inutile ?"
+  ],
+  [
+   "Danse 20 secondes sans musique.",
+   "Quel est le dernier mensonge que tu as raconté ?"
+  ],
+  [
+   "Chante le refrain d’une chanson avec la voix d’un bébé.",
+   "Quelle est ta pire honte à l’école ?"
+  ],
+  [
+   "Fais une déclaration d’amour à un objet de la pièce.",
+   "Quelle appli te prend le plus de temps ?"
+  ],
+  [
+   "Parle avec un accent jusqu’à la prochaine manche.",
+   "De quoi as-tu peur alors que personne ne le sait ?"
+  ],
+  [
+   "Fais 10 squats en comptant à l’envers.",
+   "Qu’est-ce que tu fais quand tu es seul et que tu n’avouerais jamais ?"
+  ],
+  [
+   "Raconte une histoire sans utiliser la lettre « a » pendant 20 secondes.",
+   "Quel est le pire cadeau que tu aies reçu ?"
+  ],
+  [
+   "Montre la dernière photo de ta galerie (ou mime-la si tu préfères).",
+   "Qui ici te ferait le plus rire sur une île déserte ?"
+  ],
+  [
+   "Vends une chaussette comme si c’était un produit de luxe.",
+   "Quelle est la chose la plus enfantine que tu fais encore ?"
+  ],
+  [
+   "Tiens en équilibre sur un pied jusqu’au vote.",
+   "Quel surnom ridicule t’a-t-on déjà donné ?"
+  ],
+  [
+   "Mime un animal choisi par ton voisin.",
+   "Quelle célébrité t’a déjà fait craquer ?"
+  ],
+  [
+   "Présente la météo de ta chambre.",
+   "As-tu déjà fait semblant d’aimer un plat ? Lequel ?"
+  ]
+ ],
+ "adult": [
+  [
+   "Lance ta meilleure technique de drague sur un joueur volontaire.",
+   "Quel est ton pire râteau ?"
+  ],
+  [
+   "Fais ton regard le plus séducteur pendant 10 secondes.",
+   "Quel message regrettes-tu d’avoir envoyé à ton ex ?"
+  ],
+  [
+   "Mime ton premier rencard raté.",
+   "Quelle est la chose la plus bête que tu aies faite en soirée ?"
+  ],
+  [
+   "Improvise un slow avec une chaise.",
+   "As-tu déjà stalké un ex ? Jusqu’où ?"
+  ],
+  [
+   "Fais une pub sensuelle pour un yaourt.",
+   "Qu’est-ce qui te fait craquer chez quelqu’un ?"
+  ]
+ ]
+}
