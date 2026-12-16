@@ -55,8 +55,8 @@ export function PlayScreen({ code }: { code: string }) {
   return (
     <main className="mx-auto max-w-md pb-24">
       <Notice text={notice} />
-      <header className="flex items-center gap-3 p-4">
-        <span className="text-4xl"><E>{me.avatar}</E></span>
+      <header className="glass rise m-3 flex items-center gap-3 rounded-3xl p-3">
+        <span className="grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-[#7a3cff] to-[#ff5fd2] text-4xl"><E>{me.avatar}</E></span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xl font-bold">{me.pseudo}</p>
           <p className="text-sm text-muted-foreground">
@@ -96,7 +96,7 @@ export function PlayScreen({ code }: { code: string }) {
         </div>
         <TabsList className="fixed inset-x-0 bottom-0 z-40 mx-auto h-20! w-full max-w-md rounded-none border-t blurred p-2">
           {[["music", "🎵", "Musique"], ["game", "🎲", "Jeux"], ["sounds", "🔊", "Sons"], ["ranking", "🏆", "Scores"]].map(([value, icon, label]) => (
-            <TabsTrigger key={value} value={value!} className="h-full flex-col gap-0 text-base data-[state=active]:bg-transparent! data-[state=active]:text-pink! border-0! shadow-none!">
+            <TabsTrigger key={value} value={value!} className="h-full flex-col gap-0 text-base rounded-2xl data-[state=active]:bg-[linear-gradient(135deg,#7a3cff,#e2269a)]! data-[state=active]:text-white! border-0! shadow-none!">
               <span aria-hidden className="text-xl"><E>{icon}</E></span>
               {label}
             </TabsTrigger>

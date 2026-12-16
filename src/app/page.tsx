@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { io } from "socket.io-client";
 import Link from "next/link";
+import { E } from "@/components/E";
 import { Notice } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,9 +45,14 @@ export default function Home() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-10 p-6 text-center">
       <Notice text={error} />
-      <div>
-        <h1 className="neon text-6xl font-black tracking-tight">Bloume Party</h1>
-        <p className="mt-3 text-lg text-muted-foreground">La télé affiche le salon, les téléphones sont les manettes.</p>
+      <div className="rise relative py-6">
+        {["🎉", "🎤", "🎲", "🍕", "👑", "💣"].map((emoji, i) => (
+          <span key={emoji} aria-hidden className="float absolute text-4xl" style={{ left: ["2%", "84%", "88%", "0%", "44%", "46%"][i], top: ["4%", "0%", "62%", "66%", "-12%", "96%"][i], animationDelay: `${i * -0.7}s` }}>
+            <E>{emoji}</E>
+          </span>
+        ))}
+        <h1 className="wordmark text-7xl font-black">Bloume<br />Party</h1>
+        <p className="mt-6 text-lg text-muted-foreground">19 jeux, de la musique et zéro pitié.</p>
       </div>
       <Button size="lg" className="h-16 text-xl font-bold" onClick={create} disabled={busy}>
         Créer un salon

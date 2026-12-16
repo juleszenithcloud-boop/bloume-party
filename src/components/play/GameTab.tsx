@@ -11,6 +11,7 @@ import { useCountdown, type Send } from "@/lib/client";
 import { Drawing } from "@/components/Drawing";
 import { Teams, TEAMS } from "@/components/Teams";
 import { cn } from "@/lib/utils";
+import { GAME_COLORS } from "@/shared/colors";
 import { ANSWER_MAX, BAC_CATEGORIES, GAMES, isGuessing } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
 
@@ -246,7 +247,7 @@ function Question({ view, game, send }: { view: RoomView; game: GameView; send: 
       <p className="text-center text-sm font-semibold text-muted-foreground">
         Manche {game.round}/{game.totalRounds}{game.type !== "bombe" && game.type !== "reflexe" && ` · ${seconds} s`}
       </p>
-      <p className="text-center text-xl font-bold"><E>{game.prompt}</E></p>
+      <p style={{ backgroundImage: GAME_COLORS[game.type] }} className="tile rise rounded-3xl p-5 text-center text-2xl font-black text-balance"><E>{game.prompt}</E></p>
       {game.phase === "vote" && <p className="text-center font-semibold text-pink">{game.type === "menteur" ? "Trouve la vérité !" : "Vote pour la meilleure !"}</p>}
       {game.multiplier > 1 && <p className="animate-pop text-center text-2xl font-black text-pink"><E>⚡</E> Points ×{game.multiplier} !</p>}
       {game.type === "imposteur" && <p className="rounded-2xl bg-card p-4 text-center text-lg">Ton mot secret : <span className="block text-3xl font-black text-pink">{game.secret}</span></p>}

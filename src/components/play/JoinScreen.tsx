@@ -67,7 +67,7 @@ export function JoinScreen({ code }: { code: string }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 p-5">
       <Notice text={error} />
-      <h1 className="neon text-center text-3xl font-black">Salon {code}</h1>
+      <h1 className="wordmark py-2 text-center text-4xl font-black">Salon {code}</h1>
       {saved && (
         <Button
           size="lg"
@@ -98,7 +98,7 @@ export function JoinScreen({ code }: { code: string }) {
                 type="button"
                 aria-pressed={a === avatar}
                 onClick={() => setAvatar(a)}
-                className={cn("aspect-square min-h-11 rounded-xl border-2 bg-card text-2xl transition-transform", a === avatar && "scale-110 border-pink bg-muted")}
+                className={cn("aspect-square min-h-11 rounded-xl border-2 bg-card text-2xl transition-transform", a === avatar && "scale-110 border-white bg-[linear-gradient(135deg,#7a3cff,#ff5fd2)]")}
               >
                 <E>{a}</E>
               </button>

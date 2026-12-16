@@ -1,6 +1,6 @@
 import SwiftUI
 
-let appBackground = Color.black
+let appBackground = Color(red: 11 / 255, green: 6 / 255, blue: 32 / 255)
 let violet = Color(red: 10 / 255, green: 132 / 255, blue: 255 / 255)
 
 /// Serveur utilisé tant que le joueur n’en choisit pas un autre.

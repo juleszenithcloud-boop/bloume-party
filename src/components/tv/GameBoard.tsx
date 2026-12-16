@@ -8,6 +8,7 @@ import { playSound } from "./sounds";
 import { Drawing } from "../Drawing";
 import { Clip } from "./Clip";
 import { cn } from "@/lib/utils";
+import { GAME_COLORS } from "@/shared/colors";
 import { GAMES } from "@/shared/games";
 import type { GameView, RoomView } from "@/shared/types";
 
@@ -16,7 +17,7 @@ export function GameBoard({ view, game, canPlay }: { view: RoomView; game: GameV
   const open = game.phase === "question" || game.phase === "vote";
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-[2vh] text-center">
-      <p className="text-[clamp(1.2rem,1.8vw,2.3rem)] font-semibold text-muted-foreground">
+      <p style={{ backgroundImage: GAME_COLORS[game.type] }} className="tile rise rounded-full px-6 py-2 text-[clamp(1.2rem,1.8vw,2.3rem)] font-black">
         <E>{GAMES[game.type].icon}</E> {GAMES[game.type].name} · Manche {game.round}/{game.totalRounds} {game.adult && <E>🌶️</E>}
       </p>
       {!game.clip && <h1 className="neon max-w-[24ch] text-[clamp(1.8rem,3.6vw,4.5rem)] leading-tight font-black text-balance"><E>{game.prompt}</E></h1>}

@@ -39,7 +39,7 @@ export function TvScreen({ code, display, autoSound }: { code: string; display?:
       {effects.layer}
       <Notice text={notice ?? (online ? null : "Reconnexion au serveur…")} />
       <aside className="flex min-h-0 flex-col items-center gap-[1.5vh] text-center">
-        <p className="neon text-[clamp(1.5rem,2.4vw,3rem)] font-black">Bloume Party</p>
+        <p className="wordmark pb-1 text-[clamp(1.5rem,2.4vw,3rem)] font-black">Bloume Party</p>
         <Card className="w-full items-center gap-1 p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={invite.qr} alt={`QR code pour rejoindre : ${invite.joinUrl}`} className={cn("rounded-lg", view.game ? "w-[18vh] min-w-28" : "w-[32vh] min-w-40")} />
@@ -77,7 +77,7 @@ function Lobby({ view, send }: { view: RoomView; send: Send }) {
       {view.isHost && (
         <>
           <h2 className="text-[clamp(1.5rem,2.2vw,2.8rem)] font-black">Les jeux</h2>
-          <GamePicker view={view} send={send} className="md:grid-cols-2" />
+          <GamePicker view={view} send={send} className="md:grid-cols-3 2xl:grid-cols-4" />
         </>
       )}
       <h2 className="text-[clamp(1.5rem,2.2vw,2.8rem)] font-black">À suivre</h2>
